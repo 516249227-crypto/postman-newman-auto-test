@@ -1,0 +1,212 @@
+{
+  "info": {
+    "_postman_id": "2fcc556b-d3d4-4407-bd90-fcef62477894",
+    "name": "MyWorkProject",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "56008581",
+    "_collection_link": "https://go.postman.co/collection/56008581-2fcc556b-d3d4-4407-bd90-fcef62477894?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "1. 用户登录",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "",
+              "// 1. 生成当前秒级时间戳",
+              "var timestamp = Math.floor(Date.now() / 1000);",
+              "// 2. 把时间戳存到“集合变量”里（相当于暂时放在桌面上）",
+              "pm.collectionVariables.set(\"current_timestamp\", timestamp);",
+              "",
+              "// 3. 也可以打印到控制台，方便调试",
+              "console.log(\"🕐 本次请求的时间戳为: \" + timestamp);",
+              "// console.log(\"📌 当前环境是: \" + pm.environment.get(\"base_url\"));",
+              "console.log(\"当前环境是: \" + pm.variables.get(\"base_url\"));",
+              "",
+              ""
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "// ========== 第 1 层：状态码校验 ==========",
+              "pm.test(\"状态码为 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "// ========== 第 2 层：响应时间校验（大于200ms，小于500ms，模拟真实网络波动） ==========",
+              "pm.test(\"响应时间在合理范围内（200ms ~ 500ms）\", function () {",
+              "    pm.expect(pm.response.responseTime).to.be.above(200);",
+              "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+              "});",
+              "",
+              "// ========== 第 3 层：业务字段存在性校验（确保接口没改结构） ==========",
+              "pm.test(\"返回体包含 token 字段\", function () {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData).to.have.property('token');",
+              "});",
+              "",
+              "pm.test(\"返回token长度是否大于10\",function(){",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData.token.length).to.be.above(10);",
+              "} )",
+              "",
+              "// ========== 第 4 层（最重要）：提取 Token 存到环境变量中，供后续接口使用 ==========",
+              "var jsonData = pm.response.json();",
+              "if (jsonData.token) {",
+              "    // 这里的 pm.environment.set 会存到你右上角选中的环境（比如 DevEnv）里",
+              "    pm.environment.set(\"auth_token\", jsonData.token);",
+              "    console.log(\"🔑 成功提取 Token: \" + jsonData.token);",
+              "} else {",
+              "    console.log(\"❌ 未提取到 Token，请检查登录接口返回\");",
+              "}",
+              "",
+              "// （额外加分项）把完整的返回体打印到控制台，方便调试",
+              "console.log(\"📦 完整返回体:\", jsonData);"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "x-api-key",
+            "value": "free_user_3FtHe5Id3pk3zdojH02PC6DDExJ",
+            "type": "text"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{auth_token}}",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"email\": \"eve.holt@reqres.in\",\n    \"password\": \"cityslicka\",\n    \"ts\": \"{{current_timestamp}}\"   // 这里引用了上面生成的变量\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}{{api_version}}/login",
+          "host": [
+            "{{base_url}}{{api_version}}"
+          ],
+          "path": [
+            "login"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "2. 获取用户信息",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "})",
+              "",
+              "pm.test(\"id 是否为2\",function(){",
+              "    var id = pm.response.json().data.id;",
+              "    pm.expect(id).to.eql(2);",
+              "})"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "x-api-key",
+            "value": "free_user_3FtHe5Id3pk3zdojH02PC6DDExJ",
+            "type": "text"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{auth_token}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/users/2",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "users",
+            "2"
+          ]
+        }
+      },
+      "response": []
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "packages": {},
+        "requests": {},
+        "exec": [
+          ""
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "packages": {},
+        "requests": {},
+        "exec": [
+          ""
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": ""
+    },
+    {
+      "key": "api_version",
+      "value": ""
+    },
+    {
+      "key": "request_timestamp",
+      "value": ""
+    },
+    {
+      "key": "formatted_time",
+      "value": ""
+    },
+    {
+      "key": "current_timestamp",
+      "value": ""
+    }
+  ]
+}

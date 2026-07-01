@@ -1,0 +1,18 @@
+base_url: "https://www.baidu.com"
+timeout: 5
+
+# users:
+#   - name: "admin"
+#     password: "123456"
+#   - name: "guest"
+#     password: "654321"
+
+
+# qingji公司 MySQL 配置
+database:
+  host: "58.246.215.226"
+  port: 3306
+  user: "root"   
+  password: "Haokaixin1108"         # 这里绝不是 Administrator！比如 root 或 test_user
+  db_name: "simpure-test"  # 先用这个系统默认库测试连接，绝对安全
+  charset: "utf8mb4"

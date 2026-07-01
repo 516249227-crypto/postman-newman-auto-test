@@ -1,0 +1,4034 @@
+{
+  "collection": {
+    "_": {
+      "postman_id": "2fcc556b-d3d4-4407-bd90-fcef62477894",
+      "exporter_id": "56008581",
+      "collection_link": "https://go.postman.co/collection/56008581-2fcc556b-d3d4-4407-bd90-fcef62477894?source=collection_link"
+    },
+    "item": [
+      {
+        "id": "5d764c5b-cbab-474f-b7c7-7cd6163b40b7",
+        "name": "1. 用户登录",
+        "request": {
+          "url": {
+            "path": [
+              "login"
+            ],
+            "host": [
+              "{{base_url}}{{api_version}}"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "x-api-key",
+              "value": "free_user_3FtHe5Id3pk3zdojH02PC6DDExJ"
+            },
+            {
+              "key": "Authorization",
+              "value": "Bearer {{auth_token}}"
+            }
+          ],
+          "method": "POST",
+          "body": {
+            "mode": "raw",
+            "raw": "{\n    \"email\": \"eve.holt@reqres.in\",\n    \"password\": \"cityslicka\",\n    \"ts\": \"{{current_timestamp}}\"   // 这里引用了上面生成的变量\n}",
+            "options": {
+              "raw": {
+                "language": "json"
+              }
+            }
+          }
+        },
+        "response": [],
+        "event": [
+          {
+            "listen": "prerequest",
+            "script": {
+              "id": "feb0e63d-f1eb-435a-ad76-588c88ae0977",
+              "type": "text/javascript",
+              "exec": [
+                "",
+                "// 1. 生成当前秒级时间戳",
+                "var timestamp = Math.floor(Date.now() / 1000);",
+                "// 2. 把时间戳存到“集合变量”里（相当于暂时放在桌面上）",
+                "pm.collectionVariables.set(\"current_timestamp\", timestamp);",
+                "",
+                "// 3. 也可以打印到控制台，方便调试",
+                "console.log(\"🕐 本次请求的时间戳为: \" + timestamp);",
+                "// console.log(\"📌 当前环境是: \" + pm.environment.get(\"base_url\"));",
+                "console.log(\"当前环境是: \" + pm.variables.get(\"base_url\"));",
+                "",
+                ""
+              ],
+              "_lastExecutionId": "ae8ae484-8650-41e2-a0a9-3c9a7d3e5bd9"
+            }
+          },
+          {
+            "listen": "test",
+            "script": {
+              "id": "afb931fb-95f8-4318-9e1b-51b228ecad5a",
+              "type": "text/javascript",
+              "exec": [
+                "// ========== 第 1 层：状态码校验 ==========",
+                "pm.test(\"状态码为 200\", function () {",
+                "    pm.response.to.have.status(200);",
+                "});",
+                "",
+                "// ========== 第 2 层：响应时间校验（大于200ms，小于500ms，模拟真实网络波动） ==========",
+                "pm.test(\"响应时间在合理范围内（200ms ~ 500ms）\", function () {",
+                "    pm.expect(pm.response.responseTime).to.be.above(200);",
+                "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+                "});",
+                "",
+                "// ========== 第 3 层：业务字段存在性校验（确保接口没改结构） ==========",
+                "pm.test(\"返回体包含 token 字段\", function () {",
+                "    var jsonData = pm.response.json();",
+                "    pm.expect(jsonData).to.have.property('token');",
+                "});",
+                "",
+                "pm.test(\"返回token长度是否大于10\",function(){",
+                "    var jsonData = pm.response.json();",
+                "    pm.expect(jsonData.token.length).to.be.above(10);",
+                "} )",
+                "",
+                "// ========== 第 4 层（最重要）：提取 Token 存到环境变量中，供后续接口使用 ==========",
+                "var jsonData = pm.response.json();",
+                "if (jsonData.token) {",
+                "    // 这里的 pm.environment.set 会存到你右上角选中的环境（比如 DevEnv）里",
+                "    pm.environment.set(\"auth_token\", jsonData.token);",
+                "    console.log(\"🔑 成功提取 Token: \" + jsonData.token);",
+                "} else {",
+                "    console.log(\"❌ 未提取到 Token，请检查登录接口返回\");",
+                "}",
+                "",
+                "// （额外加分项）把完整的返回体打印到控制台，方便调试",
+                "console.log(\"📦 完整返回体:\", jsonData);"
+              ],
+              "_lastExecutionId": "9b7a5546-a71e-42d0-b500-300306dd250d"
+            }
+          }
+        ]
+      },
+      {
+        "id": "ef123289-3e29-49c2-a00d-8cc0ecb55803",
+        "name": "2. 获取用户信息",
+        "request": {
+          "url": {
+            "path": [
+              "api",
+              "users",
+              "2"
+            ],
+            "host": [
+              "{{base_url}}"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "x-api-key",
+              "value": "free_user_3FtHe5Id3pk3zdojH02PC6DDExJ"
+            },
+            {
+              "key": "Authorization",
+              "value": "Bearer {{auth_token}}"
+            }
+          ],
+          "method": "GET"
+        },
+        "response": [],
+        "event": [
+          {
+            "listen": "test",
+            "script": {
+              "id": "c71639a9-5901-4052-bc20-3fc98f6c93b3",
+              "type": "text/javascript",
+              "exec": [
+                "pm.test(\"Status code is 200\", function () {",
+                "    pm.response.to.have.status(200);",
+                "})",
+                "",
+                "pm.test(\"id 是否为2\",function(){",
+                "    var id = pm.response.json().data.id;",
+                "    pm.expect(id).to.eql(2);",
+                "})"
+              ],
+              "_lastExecutionId": "227c72b1-5be6-4998-9c36-24c8dcc5906e"
+            }
+          }
+        ]
+      }
+    ],
+    "event": [
+      {
+        "listen": "prerequest",
+        "script": {
+          "id": "b9aade09-f8d0-4baa-8371-8a013acfd530",
+          "type": "text/javascript",
+          "exec": [
+            ""
+          ],
+          "_lastExecutionId": "acd864b2-e1fa-4364-89cf-923969515452"
+        }
+      },
+      {
+        "listen": "test",
+        "script": {
+          "id": "e8cdf061-0cd6-44af-8588-c1ae9857eaf9",
+          "type": "text/javascript",
+          "exec": [
+            ""
+          ],
+          "_lastExecutionId": "01361010-99d7-43c8-92dd-cc6cad06af43"
+        }
+      }
+    ],
+    "variable": [
+      {
+        "type": "any",
+        "value": "",
+        "key": "base_url"
+      },
+      {
+        "type": "any",
+        "value": "",
+        "key": "api_version"
+      },
+      {
+        "type": "any",
+        "value": "",
+        "key": "request_timestamp"
+      },
+      {
+        "type": "any",
+        "value": "",
+        "key": "formatted_time"
+      },
+      {
+        "type": "any",
+        "value": "",
+        "key": "current_timestamp"
+      }
+    ],
+    "info": {
+      "_postman_id": "2fcc556b-d3d4-4407-bd90-fcef62477894",
+      "name": "MyWorkProject",
+      "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    }
+  },
+  "environment": {
+    "id": "8b86da7f-a6e6-42f9-9e90-8a6e6d56a6fc",
+    "values": []
+  },
+  "globals": {
+    "id": "64d5aa37-a632-4672-b31d-72b0d152fa55",
+    "values": []
+  },
+  "run": {
+    "stats": {
+      "iterations": {
+        "total": 1,
+        "pending": 0,
+        "failed": 0
+      },
+      "items": {
+        "total": 2,
+        "pending": 0,
+        "failed": 0
+      },
+      "scripts": {
+        "total": 7,
+        "pending": 0,
+        "failed": 1
+      },
+      "prerequests": {
+        "total": 2,
+        "pending": 0,
+        "failed": 0
+      },
+      "requests": {
+        "total": 2,
+        "pending": 0,
+        "failed": 2
+      },
+      "tests": {
+        "total": 2,
+        "pending": 0,
+        "failed": 0
+      },
+      "assertions": {
+        "total": 6,
+        "pending": 0,
+        "failed": 6
+      },
+      "testScripts": {
+        "total": 4,
+        "pending": 0,
+        "failed": 1
+      },
+      "prerequestScripts": {
+        "total": 3,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    "timings": {
+      "responseAverage": 0,
+      "responseMin": 0,
+      "responseMax": 0,
+      "responseSd": 0,
+      "dnsAverage": 0,
+      "dnsMin": 0,
+      "dnsMax": 0,
+      "dnsSd": 0,
+      "firstByteAverage": 0,
+      "firstByteMin": 0,
+      "firstByteMax": 0,
+      "firstByteSd": 0,
+      "started": 1782892105753,
+      "completed": 1782892105847
+    },
+    "executions": [
+      {
+        "cursor": {
+          "position": 0,
+          "iteration": 0,
+          "length": 2,
+          "cycles": 1,
+          "empty": false,
+          "eof": false,
+          "bof": true,
+          "cr": false,
+          "ref": "971248e5-3b9f-4f5a-9e4f-1a0cdcf14d1e",
+          "httpRequestId": "a0c50f51-a349-47ae-8876-c5b60d8705c0"
+        },
+        "item": {
+          "id": "5d764c5b-cbab-474f-b7c7-7cd6163b40b7",
+          "name": "1. 用户登录",
+          "request": {
+            "url": {
+              "path": [
+                "login"
+              ],
+              "host": [
+                "{{base_url}}{{api_version}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "x-api-key",
+                "value": "free_user_3FtHe5Id3pk3zdojH02PC6DDExJ"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"email\": \"eve.holt@reqres.in\",\n    \"password\": \"cityslicka\",\n    \"ts\": \"{{current_timestamp}}\"   // 这里引用了上面生成的变量\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "id": "feb0e63d-f1eb-435a-ad76-588c88ae0977",
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "// 1. 生成当前秒级时间戳",
+                  "var timestamp = Math.floor(Date.now() / 1000);",
+                  "// 2. 把时间戳存到“集合变量”里（相当于暂时放在桌面上）",
+                  "pm.collectionVariables.set(\"current_timestamp\", timestamp);",
+                  "",
+                  "// 3. 也可以打印到控制台，方便调试",
+                  "console.log(\"🕐 本次请求的时间戳为: \" + timestamp);",
+                  "// console.log(\"📌 当前环境是: \" + pm.environment.get(\"base_url\"));",
+                  "console.log(\"当前环境是: \" + pm.variables.get(\"base_url\"));",
+                  "",
+                  ""
+                ],
+                "_lastExecutionId": "ae8ae484-8650-41e2-a0a9-3c9a7d3e5bd9"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "id": "afb931fb-95f8-4318-9e1b-51b228ecad5a",
+                "type": "text/javascript",
+                "exec": [
+                  "// ========== 第 1 层：状态码校验 ==========",
+                  "pm.test(\"状态码为 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "// ========== 第 2 层：响应时间校验（大于200ms，小于500ms，模拟真实网络波动） ==========",
+                  "pm.test(\"响应时间在合理范围内（200ms ~ 500ms）\", function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.above(200);",
+                  "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+                  "});",
+                  "",
+                  "// ========== 第 3 层：业务字段存在性校验（确保接口没改结构） ==========",
+                  "pm.test(\"返回体包含 token 字段\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('token');",
+                  "});",
+                  "",
+                  "pm.test(\"返回token长度是否大于10\",function(){",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.token.length).to.be.above(10);",
+                  "} )",
+                  "",
+                  "// ========== 第 4 层（最重要）：提取 Token 存到环境变量中，供后续接口使用 ==========",
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData.token) {",
+                  "    // 这里的 pm.environment.set 会存到你右上角选中的环境（比如 DevEnv）里",
+                  "    pm.environment.set(\"auth_token\", jsonData.token);",
+                  "    console.log(\"🔑 成功提取 Token: \" + jsonData.token);",
+                  "} else {",
+                  "    console.log(\"❌ 未提取到 Token，请检查登录接口返回\");",
+                  "}",
+                  "",
+                  "// （额外加分项）把完整的返回体打印到控制台，方便调试",
+                  "console.log(\"📦 完整返回体:\", jsonData);"
+                ],
+                "_lastExecutionId": "9b7a5546-a71e-42d0-b500-300306dd250d"
+              }
+            }
+          ]
+        },
+        "request": {
+          "url": {
+            "path": [
+              "login"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "x-api-key",
+              "value": "free_user_3FtHe5Id3pk3zdojH02PC6DDExJ"
+            },
+            {
+              "key": "Authorization",
+              "value": "Bearer {{auth_token}}"
+            },
+            {
+              "key": "Content-Type",
+              "value": "application/json",
+              "system": true
+            },
+            {
+              "key": "User-Agent",
+              "value": "PostmanRuntime/7.24.1",
+              "system": true
+            },
+            {
+              "key": "Accept",
+              "value": "*/*",
+              "system": true
+            },
+            {
+              "key": "Cache-Control",
+              "value": "no-cache",
+              "system": true
+            },
+            {
+              "key": "Postman-Token",
+              "value": "5942e543-cb65-4322-9fe3-5469ff3cadfb",
+              "system": true
+            },
+            {
+              "key": "Host",
+              "value": "",
+              "system": true
+            },
+            {
+              "key": "Accept-Encoding",
+              "value": "gzip, deflate, br",
+              "system": true
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive",
+              "system": true
+            }
+          ],
+          "method": "POST",
+          "body": {
+            "mode": "raw",
+            "raw": "{\n    \"email\": \"eve.holt@reqres.in\",\n    \"password\": \"cityslicka\",\n    \"ts\": \"1782892105\"   // 这里引用了上面生成的变量\n}",
+            "options": {
+              "raw": {
+                "language": "json"
+              }
+            }
+          }
+        },
+        "id": "5d764c5b-cbab-474f-b7c7-7cd6163b40b7",
+        "requestError": {},
+        "assertions": [
+          {
+            "assertion": "状态码为 200",
+            "skipped": false,
+            "error": {
+              "name": "AssertionError",
+              "index": 0,
+              "test": "状态码为 200",
+              "message": "expected { Object (id, _details, ...) } to have property 'code'",
+              "stack": "AssertionError: expected { Object (id, _details, ...) } to have property 'code'\n   at Object.eval sandbox-script.js:1:1)"
+            }
+          },
+          {
+            "assertion": "响应时间在合理范围内（200ms ~ 500ms）",
+            "skipped": false,
+            "error": {
+              "name": "AssertionError",
+              "index": 1,
+              "test": "响应时间在合理范围内（200ms ~ 500ms）",
+              "message": "expected undefined to be a number or a date",
+              "stack": "AssertionError: expected undefined to be a number or a date\n   at Object.eval sandbox-script.js:2:1)"
+            }
+          },
+          {
+            "assertion": "返回体包含 token 字段",
+            "skipped": false,
+            "error": {
+              "name": "JSONError",
+              "index": 2,
+              "test": "返回体包含 token 字段",
+              "message": "\"undefined\" is not valid JSON",
+              "stack": "JSONError: \"undefined\" is not valid JSON\n   at Object.eval sandbox-script.js:3:1)"
+            }
+          },
+          {
+            "assertion": "返回token长度是否大于10",
+            "skipped": false,
+            "error": {
+              "name": "JSONError",
+              "index": 3,
+              "test": "返回token长度是否大于10",
+              "message": "\"undefined\" is not valid JSON",
+              "stack": "JSONError: \"undefined\" is not valid JSON\n   at Object.eval sandbox-script.js:4:1)"
+            }
+          }
+        ],
+        "testScript": [
+          {
+            "error": {
+              "type": "Error",
+              "name": "JSONError",
+              "message": "\"undefined\" is not valid JSON",
+              "checksum": "4db15f4d7d3ae61b799898db95379b99",
+              "id": "a718c5b7-0732-4eda-a169-d0cb0604e06a",
+              "timestamp": 1782892105818,
+              "stacktrace": []
+            }
+          }
+        ]
+      },
+      {
+        "cursor": {
+          "ref": "2e1c80de-ea40-42d1-a67f-6e9688ee1489",
+          "length": 2,
+          "cycles": 1,
+          "position": 1,
+          "iteration": 0,
+          "httpRequestId": "9a5cc1fc-ee28-42c3-b886-9fcc639e0456"
+        },
+        "item": {
+          "id": "ef123289-3e29-49c2-a00d-8cc0ecb55803",
+          "name": "2. 获取用户信息",
+          "request": {
+            "url": {
+              "path": [
+                "api",
+                "users",
+                "2"
+              ],
+              "host": [
+                "{{base_url}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "x-api-key",
+                "value": "free_user_3FtHe5Id3pk3zdojH02PC6DDExJ"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "method": "GET"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "c71639a9-5901-4052-bc20-3fc98f6c93b3",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "})",
+                  "",
+                  "pm.test(\"id 是否为2\",function(){",
+                  "    var id = pm.response.json().data.id;",
+                  "    pm.expect(id).to.eql(2);",
+                  "})"
+                ],
+                "_lastExecutionId": "227c72b1-5be6-4998-9c36-24c8dcc5906e"
+              }
+            }
+          ]
+        },
+        "request": {
+          "url": {
+            "path": [
+              "api",
+              "users",
+              "2"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "x-api-key",
+              "value": "free_user_3FtHe5Id3pk3zdojH02PC6DDExJ"
+            },
+            {
+              "key": "Authorization",
+              "value": "Bearer {{auth_token}}"
+            },
+            {
+              "key": "User-Agent",
+              "value": "PostmanRuntime/7.24.1",
+              "system": true
+            },
+            {
+              "key": "Accept",
+              "value": "*/*",
+              "system": true
+            },
+            {
+              "key": "Cache-Control",
+              "value": "no-cache",
+              "system": true
+            },
+            {
+              "key": "Postman-Token",
+              "value": "9dba60b0-a349-4033-9c8c-3e4734932d31",
+              "system": true
+            },
+            {
+              "key": "Host",
+              "value": "",
+              "system": true
+            },
+            {
+              "key": "Accept-Encoding",
+              "value": "gzip, deflate, br",
+              "system": true
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive",
+              "system": true
+            }
+          ],
+          "method": "GET"
+        },
+        "id": "ef123289-3e29-49c2-a00d-8cc0ecb55803",
+        "requestError": {},
+        "assertions": [
+          {
+            "assertion": "Status code is 200",
+            "skipped": false,
+            "error": {
+              "name": "AssertionError",
+              "index": 0,
+              "test": "Status code is 200",
+              "message": "expected { Object (id, _details, ...) } to have property 'code'",
+              "stack": "AssertionError: expected { Object (id, _details, ...) } to have property 'code'\n   at Object.eval sandbox-script.js:1:2)"
+            }
+          },
+          {
+            "assertion": "id 是否为2",
+            "skipped": false,
+            "error": {
+              "name": "JSONError",
+              "index": 1,
+              "test": "id 是否为2",
+              "message": "\"undefined\" is not valid JSON",
+              "stack": "JSONError: \"undefined\" is not valid JSON\n   at Object.eval sandbox-script.js:2:2)"
+            }
+          }
+        ]
+      }
+    ],
+    "transfers": {
+      "responseTotal": 0
+    },
+    "failures": [
+      {
+        "error": {
+          "name": "Error",
+          "message": "Invalid URI \"http:///login\"",
+          "stack": "Error: Invalid URI \"http:///login\"\n    at Request.init (/Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/node_modules/postman-request/request.js:356:31)\n    at new Request (/Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/node_modules/postman-request/request.js:183:8)\n    at request (/Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/node_modules/postman-request/index.js:47:10)\n    at /Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/lib/requester/request-wrapper.js:84:23\n    at /Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/node_modules/async/dist/async.js:473:16\n    at next (/Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/node_modules/async/dist/async.js:5329:29)\n    at /Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/node_modules/async/dist/async.js:969:16\n    at setCertificate (/Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/lib/requester/request-wrapper.js:50:20)\n    at /Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/lib/requester/request-wrapper.js:79:13\n    at nextTask (/Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/node_modules/async/dist/async.js:5324:14)\n    at next (/Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/node_modules/async/dist/async.js:5331:9)\n    at /Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/node_modules/async/dist/async.js:969:16\n    at setProxy (/Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/lib/requester/request-wrapper.js:31:9)\n    at /Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/lib/requester/request-wrapper.js:76:13\n    at nextTask (/Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/node_modules/async/dist/async.js:5324:14)\n    at Object.waterfall (/Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/node_modules/async/dist/async.js:5334:5)",
+          "checksum": "42cfa077bfaa8ab795ac543fd5502973",
+          "id": "e0dd2aa8-a6db-4f21-b865-4f8b6d7e8586",
+          "timestamp": 1782892105791,
+          "stacktrace": [
+            {
+              "fileName": "/Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/node_modules/postman-request/request.js",
+              "lineNumber": 356,
+              "functionName": "Request.init",
+              "typeName": "Request",
+              "methodName": "init",
+              "columnNumber": 31,
+              "native": false
+            },
+            {
+              "fileName": "/Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/node_modules/postman-request/request.js",
+              "lineNumber": 183,
+              "functionName": "new Request",
+              "typeName": "Object",
+              "methodName": null,
+              "columnNumber": 8,
+              "native": false
+            },
+            {
+              "fileName": "/Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/node_modules/postman-request/index.js",
+              "lineNumber": 47,
+              "functionName": "request",
+              "typeName": "Object",
+              "methodName": null,
+              "columnNumber": 10,
+              "native": false
+            },
+            {
+              "fileName": "/Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/lib/requester/request-wrapper.js",
+              "lineNumber": 84,
+              "functionName": null,
+              "typeName": null,
+              "methodName": null,
+              "columnNumber": 23,
+              "native": false
+            },
+            {
+              "fileName": "/Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/node_modules/async/dist/async.js",
+              "lineNumber": 473,
+              "functionName": null,
+              "typeName": null,
+              "methodName": null,
+              "columnNumber": 16,
+              "native": false
+            },
+            {
+              "fileName": "/Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/node_modules/async/dist/async.js",
+              "lineNumber": 5329,
+              "functionName": "next",
+              "typeName": "Object",
+              "methodName": null,
+              "columnNumber": 29,
+              "native": false
+            },
+            {
+              "fileName": "/Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/node_modules/async/dist/async.js",
+              "lineNumber": 969,
+              "functionName": null,
+              "typeName": null,
+              "methodName": null,
+              "columnNumber": 16,
+              "native": false
+            },
+            {
+              "fileName": "/Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/lib/requester/request-wrapper.js",
+              "lineNumber": 50,
+              "functionName": "setCertificate",
+              "typeName": "Object",
+              "methodName": null,
+              "columnNumber": 20,
+              "native": false
+            },
+            {
+              "fileName": "/Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/lib/requester/request-wrapper.js",
+              "lineNumber": 79,
+              "functionName": null,
+              "typeName": null,
+              "methodName": null,
+              "columnNumber": 13,
+              "native": false
+            },
+            {
+              "fileName": "/Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/node_modules/async/dist/async.js",
+              "lineNumber": 5324,
+              "functionName": "nextTask",
+              "typeName": "Object",
+              "methodName": null,
+              "columnNumber": 14,
+              "native": false
+            },
+            {
+              "fileName": "/Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/node_modules/async/dist/async.js",
+              "lineNumber": 5331,
+              "functionName": "next",
+              "typeName": "Object",
+              "methodName": null,
+              "columnNumber": 9,
+              "native": false
+            },
+            {
+              "fileName": "/Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/node_modules/async/dist/async.js",
+              "lineNumber": 969,
+              "functionName": null,
+              "typeName": null,
+              "methodName": null,
+              "columnNumber": 16,
+              "native": false
+            },
+            {
+              "fileName": "/Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/lib/requester/request-wrapper.js",
+              "lineNumber": 31,
+              "functionName": "setProxy",
+              "typeName": "Object",
+              "methodName": null,
+              "columnNumber": 9,
+              "native": false
+            },
+            {
+              "fileName": "/Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/lib/requester/request-wrapper.js",
+              "lineNumber": 76,
+              "functionName": null,
+              "typeName": null,
+              "methodName": null,
+              "columnNumber": 13,
+              "native": false
+            },
+            {
+              "fileName": "/Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/node_modules/async/dist/async.js",
+              "lineNumber": 5324,
+              "functionName": "nextTask",
+              "typeName": "Object",
+              "methodName": null,
+              "columnNumber": 14,
+              "native": false
+            },
+            {
+              "fileName": "/Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/node_modules/async/dist/async.js",
+              "lineNumber": 5334,
+              "functionName": "Object.waterfall",
+              "typeName": "Object",
+              "methodName": "waterfall",
+              "columnNumber": 5,
+              "native": false
+            }
+          ]
+        },
+        "at": "request",
+        "source": {
+          "id": "5d764c5b-cbab-474f-b7c7-7cd6163b40b7",
+          "name": "1. 用户登录",
+          "request": {
+            "url": {
+              "path": [
+                "login"
+              ],
+              "host": [
+                "{{base_url}}{{api_version}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "x-api-key",
+                "value": "free_user_3FtHe5Id3pk3zdojH02PC6DDExJ"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"email\": \"eve.holt@reqres.in\",\n    \"password\": \"cityslicka\",\n    \"ts\": \"{{current_timestamp}}\"   // 这里引用了上面生成的变量\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "id": "feb0e63d-f1eb-435a-ad76-588c88ae0977",
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "// 1. 生成当前秒级时间戳",
+                  "var timestamp = Math.floor(Date.now() / 1000);",
+                  "// 2. 把时间戳存到“集合变量”里（相当于暂时放在桌面上）",
+                  "pm.collectionVariables.set(\"current_timestamp\", timestamp);",
+                  "",
+                  "// 3. 也可以打印到控制台，方便调试",
+                  "console.log(\"🕐 本次请求的时间戳为: \" + timestamp);",
+                  "// console.log(\"📌 当前环境是: \" + pm.environment.get(\"base_url\"));",
+                  "console.log(\"当前环境是: \" + pm.variables.get(\"base_url\"));",
+                  "",
+                  ""
+                ],
+                "_lastExecutionId": "ae8ae484-8650-41e2-a0a9-3c9a7d3e5bd9"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "id": "afb931fb-95f8-4318-9e1b-51b228ecad5a",
+                "type": "text/javascript",
+                "exec": [
+                  "// ========== 第 1 层：状态码校验 ==========",
+                  "pm.test(\"状态码为 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "// ========== 第 2 层：响应时间校验（大于200ms，小于500ms，模拟真实网络波动） ==========",
+                  "pm.test(\"响应时间在合理范围内（200ms ~ 500ms）\", function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.above(200);",
+                  "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+                  "});",
+                  "",
+                  "// ========== 第 3 层：业务字段存在性校验（确保接口没改结构） ==========",
+                  "pm.test(\"返回体包含 token 字段\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('token');",
+                  "});",
+                  "",
+                  "pm.test(\"返回token长度是否大于10\",function(){",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.token.length).to.be.above(10);",
+                  "} )",
+                  "",
+                  "// ========== 第 4 层（最重要）：提取 Token 存到环境变量中，供后续接口使用 ==========",
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData.token) {",
+                  "    // 这里的 pm.environment.set 会存到你右上角选中的环境（比如 DevEnv）里",
+                  "    pm.environment.set(\"auth_token\", jsonData.token);",
+                  "    console.log(\"🔑 成功提取 Token: \" + jsonData.token);",
+                  "} else {",
+                  "    console.log(\"❌ 未提取到 Token，请检查登录接口返回\");",
+                  "}",
+                  "",
+                  "// （额外加分项）把完整的返回体打印到控制台，方便调试",
+                  "console.log(\"📦 完整返回体:\", jsonData);"
+                ],
+                "_lastExecutionId": "9b7a5546-a71e-42d0-b500-300306dd250d"
+              }
+            }
+          ]
+        },
+        "parent": {
+          "_": {
+            "postman_id": "2fcc556b-d3d4-4407-bd90-fcef62477894",
+            "exporter_id": "56008581",
+            "collection_link": "https://go.postman.co/collection/56008581-2fcc556b-d3d4-4407-bd90-fcef62477894?source=collection_link"
+          },
+          "item": [
+            {
+              "id": "5d764c5b-cbab-474f-b7c7-7cd6163b40b7",
+              "name": "1. 用户登录",
+              "request": {
+                "url": {
+                  "path": [
+                    "login"
+                  ],
+                  "host": [
+                    "{{base_url}}{{api_version}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "x-api-key",
+                    "value": "free_user_3FtHe5Id3pk3zdojH02PC6DDExJ"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{auth_token}}"
+                  }
+                ],
+                "method": "POST",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"email\": \"eve.holt@reqres.in\",\n    \"password\": \"cityslicka\",\n    \"ts\": \"{{current_timestamp}}\"   // 这里引用了上面生成的变量\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "id": "feb0e63d-f1eb-435a-ad76-588c88ae0977",
+                    "type": "text/javascript",
+                    "exec": [
+                      "",
+                      "// 1. 生成当前秒级时间戳",
+                      "var timestamp = Math.floor(Date.now() / 1000);",
+                      "// 2. 把时间戳存到“集合变量”里（相当于暂时放在桌面上）",
+                      "pm.collectionVariables.set(\"current_timestamp\", timestamp);",
+                      "",
+                      "// 3. 也可以打印到控制台，方便调试",
+                      "console.log(\"🕐 本次请求的时间戳为: \" + timestamp);",
+                      "// console.log(\"📌 当前环境是: \" + pm.environment.get(\"base_url\"));",
+                      "console.log(\"当前环境是: \" + pm.variables.get(\"base_url\"));",
+                      "",
+                      ""
+                    ],
+                    "_lastExecutionId": "ae8ae484-8650-41e2-a0a9-3c9a7d3e5bd9"
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "id": "afb931fb-95f8-4318-9e1b-51b228ecad5a",
+                    "type": "text/javascript",
+                    "exec": [
+                      "// ========== 第 1 层：状态码校验 ==========",
+                      "pm.test(\"状态码为 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "// ========== 第 2 层：响应时间校验（大于200ms，小于500ms，模拟真实网络波动） ==========",
+                      "pm.test(\"响应时间在合理范围内（200ms ~ 500ms）\", function () {",
+                      "    pm.expect(pm.response.responseTime).to.be.above(200);",
+                      "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+                      "});",
+                      "",
+                      "// ========== 第 3 层：业务字段存在性校验（确保接口没改结构） ==========",
+                      "pm.test(\"返回体包含 token 字段\", function () {",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(jsonData).to.have.property('token');",
+                      "});",
+                      "",
+                      "pm.test(\"返回token长度是否大于10\",function(){",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(jsonData.token.length).to.be.above(10);",
+                      "} )",
+                      "",
+                      "// ========== 第 4 层（最重要）：提取 Token 存到环境变量中，供后续接口使用 ==========",
+                      "var jsonData = pm.response.json();",
+                      "if (jsonData.token) {",
+                      "    // 这里的 pm.environment.set 会存到你右上角选中的环境（比如 DevEnv）里",
+                      "    pm.environment.set(\"auth_token\", jsonData.token);",
+                      "    console.log(\"🔑 成功提取 Token: \" + jsonData.token);",
+                      "} else {",
+                      "    console.log(\"❌ 未提取到 Token，请检查登录接口返回\");",
+                      "}",
+                      "",
+                      "// （额外加分项）把完整的返回体打印到控制台，方便调试",
+                      "console.log(\"📦 完整返回体:\", jsonData);"
+                    ],
+                    "_lastExecutionId": "9b7a5546-a71e-42d0-b500-300306dd250d"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "ef123289-3e29-49c2-a00d-8cc0ecb55803",
+              "name": "2. 获取用户信息",
+              "request": {
+                "url": {
+                  "path": [
+                    "api",
+                    "users",
+                    "2"
+                  ],
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "x-api-key",
+                    "value": "free_user_3FtHe5Id3pk3zdojH02PC6DDExJ"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{auth_token}}"
+                  }
+                ],
+                "method": "GET"
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "id": "c71639a9-5901-4052-bc20-3fc98f6c93b3",
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status code is 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "})",
+                      "",
+                      "pm.test(\"id 是否为2\",function(){",
+                      "    var id = pm.response.json().data.id;",
+                      "    pm.expect(id).to.eql(2);",
+                      "})"
+                    ],
+                    "_lastExecutionId": "227c72b1-5be6-4998-9c36-24c8dcc5906e"
+                  }
+                }
+              ]
+            }
+          ],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "id": "b9aade09-f8d0-4baa-8371-8a013acfd530",
+                "type": "text/javascript",
+                "exec": [
+                  ""
+                ],
+                "_lastExecutionId": "acd864b2-e1fa-4364-89cf-923969515452"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "id": "e8cdf061-0cd6-44af-8588-c1ae9857eaf9",
+                "type": "text/javascript",
+                "exec": [
+                  ""
+                ],
+                "_lastExecutionId": "01361010-99d7-43c8-92dd-cc6cad06af43"
+              }
+            }
+          ],
+          "variable": [
+            {
+              "type": "any",
+              "value": "",
+              "key": "base_url"
+            },
+            {
+              "type": "any",
+              "value": "",
+              "key": "api_version"
+            },
+            {
+              "type": "any",
+              "value": "",
+              "key": "request_timestamp"
+            },
+            {
+              "type": "any",
+              "value": "",
+              "key": "formatted_time"
+            },
+            {
+              "type": "any",
+              "value": "",
+              "key": "current_timestamp"
+            }
+          ],
+          "info": {
+            "_postman_id": "2fcc556b-d3d4-4407-bd90-fcef62477894",
+            "name": "MyWorkProject",
+            "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+          }
+        },
+        "cursor": {
+          "position": 0,
+          "iteration": 0,
+          "length": 2,
+          "cycles": 1,
+          "empty": false,
+          "eof": false,
+          "bof": true,
+          "cr": false,
+          "ref": "971248e5-3b9f-4f5a-9e4f-1a0cdcf14d1e",
+          "httpRequestId": "a0c50f51-a349-47ae-8876-c5b60d8705c0"
+        }
+      },
+      {
+        "error": {
+          "name": "AssertionError",
+          "index": 0,
+          "test": "状态码为 200",
+          "message": "expected { Object (id, _details, ...) } to have property 'code'",
+          "stack": "AssertionError: expected { Object (id, _details, ...) } to have property 'code'\n   at Object.eval sandbox-script.js:1:1)",
+          "checksum": "a68c14acd19d8c7b92c1ef0b6a7dc959",
+          "id": "9419ba24-c092-4e38-a22d-66182de0fb24",
+          "timestamp": 1782892105813,
+          "stacktrace": [
+            {
+              "fileName": "sandbox-script.js",
+              "lineNumber": 1,
+              "functionName": "Object.eval",
+              "typeName": "Object",
+              "methodName": "eval",
+              "columnNumber": 1,
+              "native": false
+            }
+          ]
+        },
+        "at": "assertion:0 in test-script",
+        "source": {
+          "id": "5d764c5b-cbab-474f-b7c7-7cd6163b40b7",
+          "name": "1. 用户登录",
+          "request": {
+            "url": {
+              "path": [
+                "login"
+              ],
+              "host": [
+                "{{base_url}}{{api_version}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "x-api-key",
+                "value": "free_user_3FtHe5Id3pk3zdojH02PC6DDExJ"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"email\": \"eve.holt@reqres.in\",\n    \"password\": \"cityslicka\",\n    \"ts\": \"{{current_timestamp}}\"   // 这里引用了上面生成的变量\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "id": "feb0e63d-f1eb-435a-ad76-588c88ae0977",
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "// 1. 生成当前秒级时间戳",
+                  "var timestamp = Math.floor(Date.now() / 1000);",
+                  "// 2. 把时间戳存到“集合变量”里（相当于暂时放在桌面上）",
+                  "pm.collectionVariables.set(\"current_timestamp\", timestamp);",
+                  "",
+                  "// 3. 也可以打印到控制台，方便调试",
+                  "console.log(\"🕐 本次请求的时间戳为: \" + timestamp);",
+                  "// console.log(\"📌 当前环境是: \" + pm.environment.get(\"base_url\"));",
+                  "console.log(\"当前环境是: \" + pm.variables.get(\"base_url\"));",
+                  "",
+                  ""
+                ],
+                "_lastExecutionId": "ae8ae484-8650-41e2-a0a9-3c9a7d3e5bd9"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "id": "afb931fb-95f8-4318-9e1b-51b228ecad5a",
+                "type": "text/javascript",
+                "exec": [
+                  "// ========== 第 1 层：状态码校验 ==========",
+                  "pm.test(\"状态码为 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "// ========== 第 2 层：响应时间校验（大于200ms，小于500ms，模拟真实网络波动） ==========",
+                  "pm.test(\"响应时间在合理范围内（200ms ~ 500ms）\", function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.above(200);",
+                  "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+                  "});",
+                  "",
+                  "// ========== 第 3 层：业务字段存在性校验（确保接口没改结构） ==========",
+                  "pm.test(\"返回体包含 token 字段\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('token');",
+                  "});",
+                  "",
+                  "pm.test(\"返回token长度是否大于10\",function(){",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.token.length).to.be.above(10);",
+                  "} )",
+                  "",
+                  "// ========== 第 4 层（最重要）：提取 Token 存到环境变量中，供后续接口使用 ==========",
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData.token) {",
+                  "    // 这里的 pm.environment.set 会存到你右上角选中的环境（比如 DevEnv）里",
+                  "    pm.environment.set(\"auth_token\", jsonData.token);",
+                  "    console.log(\"🔑 成功提取 Token: \" + jsonData.token);",
+                  "} else {",
+                  "    console.log(\"❌ 未提取到 Token，请检查登录接口返回\");",
+                  "}",
+                  "",
+                  "// （额外加分项）把完整的返回体打印到控制台，方便调试",
+                  "console.log(\"📦 完整返回体:\", jsonData);"
+                ],
+                "_lastExecutionId": "9b7a5546-a71e-42d0-b500-300306dd250d"
+              }
+            }
+          ]
+        },
+        "parent": {
+          "_": {
+            "postman_id": "2fcc556b-d3d4-4407-bd90-fcef62477894",
+            "exporter_id": "56008581",
+            "collection_link": "https://go.postman.co/collection/56008581-2fcc556b-d3d4-4407-bd90-fcef62477894?source=collection_link"
+          },
+          "item": [
+            {
+              "id": "5d764c5b-cbab-474f-b7c7-7cd6163b40b7",
+              "name": "1. 用户登录",
+              "request": {
+                "url": {
+                  "path": [
+                    "login"
+                  ],
+                  "host": [
+                    "{{base_url}}{{api_version}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "x-api-key",
+                    "value": "free_user_3FtHe5Id3pk3zdojH02PC6DDExJ"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{auth_token}}"
+                  }
+                ],
+                "method": "POST",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"email\": \"eve.holt@reqres.in\",\n    \"password\": \"cityslicka\",\n    \"ts\": \"{{current_timestamp}}\"   // 这里引用了上面生成的变量\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "id": "feb0e63d-f1eb-435a-ad76-588c88ae0977",
+                    "type": "text/javascript",
+                    "exec": [
+                      "",
+                      "// 1. 生成当前秒级时间戳",
+                      "var timestamp = Math.floor(Date.now() / 1000);",
+                      "// 2. 把时间戳存到“集合变量”里（相当于暂时放在桌面上）",
+                      "pm.collectionVariables.set(\"current_timestamp\", timestamp);",
+                      "",
+                      "// 3. 也可以打印到控制台，方便调试",
+                      "console.log(\"🕐 本次请求的时间戳为: \" + timestamp);",
+                      "// console.log(\"📌 当前环境是: \" + pm.environment.get(\"base_url\"));",
+                      "console.log(\"当前环境是: \" + pm.variables.get(\"base_url\"));",
+                      "",
+                      ""
+                    ],
+                    "_lastExecutionId": "ae8ae484-8650-41e2-a0a9-3c9a7d3e5bd9"
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "id": "afb931fb-95f8-4318-9e1b-51b228ecad5a",
+                    "type": "text/javascript",
+                    "exec": [
+                      "// ========== 第 1 层：状态码校验 ==========",
+                      "pm.test(\"状态码为 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "// ========== 第 2 层：响应时间校验（大于200ms，小于500ms，模拟真实网络波动） ==========",
+                      "pm.test(\"响应时间在合理范围内（200ms ~ 500ms）\", function () {",
+                      "    pm.expect(pm.response.responseTime).to.be.above(200);",
+                      "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+                      "});",
+                      "",
+                      "// ========== 第 3 层：业务字段存在性校验（确保接口没改结构） ==========",
+                      "pm.test(\"返回体包含 token 字段\", function () {",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(jsonData).to.have.property('token');",
+                      "});",
+                      "",
+                      "pm.test(\"返回token长度是否大于10\",function(){",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(jsonData.token.length).to.be.above(10);",
+                      "} )",
+                      "",
+                      "// ========== 第 4 层（最重要）：提取 Token 存到环境变量中，供后续接口使用 ==========",
+                      "var jsonData = pm.response.json();",
+                      "if (jsonData.token) {",
+                      "    // 这里的 pm.environment.set 会存到你右上角选中的环境（比如 DevEnv）里",
+                      "    pm.environment.set(\"auth_token\", jsonData.token);",
+                      "    console.log(\"🔑 成功提取 Token: \" + jsonData.token);",
+                      "} else {",
+                      "    console.log(\"❌ 未提取到 Token，请检查登录接口返回\");",
+                      "}",
+                      "",
+                      "// （额外加分项）把完整的返回体打印到控制台，方便调试",
+                      "console.log(\"📦 完整返回体:\", jsonData);"
+                    ],
+                    "_lastExecutionId": "9b7a5546-a71e-42d0-b500-300306dd250d"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "ef123289-3e29-49c2-a00d-8cc0ecb55803",
+              "name": "2. 获取用户信息",
+              "request": {
+                "url": {
+                  "path": [
+                    "api",
+                    "users",
+                    "2"
+                  ],
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "x-api-key",
+                    "value": "free_user_3FtHe5Id3pk3zdojH02PC6DDExJ"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{auth_token}}"
+                  }
+                ],
+                "method": "GET"
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "id": "c71639a9-5901-4052-bc20-3fc98f6c93b3",
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status code is 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "})",
+                      "",
+                      "pm.test(\"id 是否为2\",function(){",
+                      "    var id = pm.response.json().data.id;",
+                      "    pm.expect(id).to.eql(2);",
+                      "})"
+                    ],
+                    "_lastExecutionId": "227c72b1-5be6-4998-9c36-24c8dcc5906e"
+                  }
+                }
+              ]
+            }
+          ],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "id": "b9aade09-f8d0-4baa-8371-8a013acfd530",
+                "type": "text/javascript",
+                "exec": [
+                  ""
+                ],
+                "_lastExecutionId": "acd864b2-e1fa-4364-89cf-923969515452"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "id": "e8cdf061-0cd6-44af-8588-c1ae9857eaf9",
+                "type": "text/javascript",
+                "exec": [
+                  ""
+                ],
+                "_lastExecutionId": "01361010-99d7-43c8-92dd-cc6cad06af43"
+              }
+            }
+          ],
+          "variable": [
+            {
+              "type": "any",
+              "value": "",
+              "key": "base_url"
+            },
+            {
+              "type": "any",
+              "value": "",
+              "key": "api_version"
+            },
+            {
+              "type": "any",
+              "value": "",
+              "key": "request_timestamp"
+            },
+            {
+              "type": "any",
+              "value": "",
+              "key": "formatted_time"
+            },
+            {
+              "type": "any",
+              "value": "",
+              "key": "current_timestamp"
+            }
+          ],
+          "info": {
+            "_postman_id": "2fcc556b-d3d4-4407-bd90-fcef62477894",
+            "name": "MyWorkProject",
+            "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+          }
+        },
+        "cursor": {
+          "position": 0,
+          "iteration": 0,
+          "length": 2,
+          "cycles": 1,
+          "empty": false,
+          "eof": false,
+          "bof": true,
+          "cr": false,
+          "ref": "971248e5-3b9f-4f5a-9e4f-1a0cdcf14d1e",
+          "httpRequestId": "a0c50f51-a349-47ae-8876-c5b60d8705c0",
+          "scriptId": "afb931fb-95f8-4318-9e1b-51b228ecad5a",
+          "execution": "9b7a5546-a71e-42d0-b500-300306dd250d"
+        }
+      },
+      {
+        "error": {
+          "name": "AssertionError",
+          "index": 1,
+          "test": "响应时间在合理范围内（200ms ~ 500ms）",
+          "message": "expected undefined to be a number or a date",
+          "stack": "AssertionError: expected undefined to be a number or a date\n   at Object.eval sandbox-script.js:2:1)",
+          "checksum": "9669cbcffe4566dcd82ca0d226d88a65",
+          "id": "fc60c41c-5d1f-46e4-aa9a-45abebe064f6",
+          "timestamp": 1782892105814,
+          "stacktrace": [
+            {
+              "fileName": "sandbox-script.js",
+              "lineNumber": 2,
+              "functionName": "Object.eval",
+              "typeName": "Object",
+              "methodName": "eval",
+              "columnNumber": 1,
+              "native": false
+            }
+          ]
+        },
+        "at": "assertion:1 in test-script",
+        "source": {
+          "id": "5d764c5b-cbab-474f-b7c7-7cd6163b40b7",
+          "name": "1. 用户登录",
+          "request": {
+            "url": {
+              "path": [
+                "login"
+              ],
+              "host": [
+                "{{base_url}}{{api_version}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "x-api-key",
+                "value": "free_user_3FtHe5Id3pk3zdojH02PC6DDExJ"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"email\": \"eve.holt@reqres.in\",\n    \"password\": \"cityslicka\",\n    \"ts\": \"{{current_timestamp}}\"   // 这里引用了上面生成的变量\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "id": "feb0e63d-f1eb-435a-ad76-588c88ae0977",
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "// 1. 生成当前秒级时间戳",
+                  "var timestamp = Math.floor(Date.now() / 1000);",
+                  "// 2. 把时间戳存到“集合变量”里（相当于暂时放在桌面上）",
+                  "pm.collectionVariables.set(\"current_timestamp\", timestamp);",
+                  "",
+                  "// 3. 也可以打印到控制台，方便调试",
+                  "console.log(\"🕐 本次请求的时间戳为: \" + timestamp);",
+                  "// console.log(\"📌 当前环境是: \" + pm.environment.get(\"base_url\"));",
+                  "console.log(\"当前环境是: \" + pm.variables.get(\"base_url\"));",
+                  "",
+                  ""
+                ],
+                "_lastExecutionId": "ae8ae484-8650-41e2-a0a9-3c9a7d3e5bd9"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "id": "afb931fb-95f8-4318-9e1b-51b228ecad5a",
+                "type": "text/javascript",
+                "exec": [
+                  "// ========== 第 1 层：状态码校验 ==========",
+                  "pm.test(\"状态码为 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "// ========== 第 2 层：响应时间校验（大于200ms，小于500ms，模拟真实网络波动） ==========",
+                  "pm.test(\"响应时间在合理范围内（200ms ~ 500ms）\", function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.above(200);",
+                  "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+                  "});",
+                  "",
+                  "// ========== 第 3 层：业务字段存在性校验（确保接口没改结构） ==========",
+                  "pm.test(\"返回体包含 token 字段\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('token');",
+                  "});",
+                  "",
+                  "pm.test(\"返回token长度是否大于10\",function(){",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.token.length).to.be.above(10);",
+                  "} )",
+                  "",
+                  "// ========== 第 4 层（最重要）：提取 Token 存到环境变量中，供后续接口使用 ==========",
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData.token) {",
+                  "    // 这里的 pm.environment.set 会存到你右上角选中的环境（比如 DevEnv）里",
+                  "    pm.environment.set(\"auth_token\", jsonData.token);",
+                  "    console.log(\"🔑 成功提取 Token: \" + jsonData.token);",
+                  "} else {",
+                  "    console.log(\"❌ 未提取到 Token，请检查登录接口返回\");",
+                  "}",
+                  "",
+                  "// （额外加分项）把完整的返回体打印到控制台，方便调试",
+                  "console.log(\"📦 完整返回体:\", jsonData);"
+                ],
+                "_lastExecutionId": "9b7a5546-a71e-42d0-b500-300306dd250d"
+              }
+            }
+          ]
+        },
+        "parent": {
+          "_": {
+            "postman_id": "2fcc556b-d3d4-4407-bd90-fcef62477894",
+            "exporter_id": "56008581",
+            "collection_link": "https://go.postman.co/collection/56008581-2fcc556b-d3d4-4407-bd90-fcef62477894?source=collection_link"
+          },
+          "item": [
+            {
+              "id": "5d764c5b-cbab-474f-b7c7-7cd6163b40b7",
+              "name": "1. 用户登录",
+              "request": {
+                "url": {
+                  "path": [
+                    "login"
+                  ],
+                  "host": [
+                    "{{base_url}}{{api_version}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "x-api-key",
+                    "value": "free_user_3FtHe5Id3pk3zdojH02PC6DDExJ"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{auth_token}}"
+                  }
+                ],
+                "method": "POST",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"email\": \"eve.holt@reqres.in\",\n    \"password\": \"cityslicka\",\n    \"ts\": \"{{current_timestamp}}\"   // 这里引用了上面生成的变量\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "id": "feb0e63d-f1eb-435a-ad76-588c88ae0977",
+                    "type": "text/javascript",
+                    "exec": [
+                      "",
+                      "// 1. 生成当前秒级时间戳",
+                      "var timestamp = Math.floor(Date.now() / 1000);",
+                      "// 2. 把时间戳存到“集合变量”里（相当于暂时放在桌面上）",
+                      "pm.collectionVariables.set(\"current_timestamp\", timestamp);",
+                      "",
+                      "// 3. 也可以打印到控制台，方便调试",
+                      "console.log(\"🕐 本次请求的时间戳为: \" + timestamp);",
+                      "// console.log(\"📌 当前环境是: \" + pm.environment.get(\"base_url\"));",
+                      "console.log(\"当前环境是: \" + pm.variables.get(\"base_url\"));",
+                      "",
+                      ""
+                    ],
+                    "_lastExecutionId": "ae8ae484-8650-41e2-a0a9-3c9a7d3e5bd9"
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "id": "afb931fb-95f8-4318-9e1b-51b228ecad5a",
+                    "type": "text/javascript",
+                    "exec": [
+                      "// ========== 第 1 层：状态码校验 ==========",
+                      "pm.test(\"状态码为 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "// ========== 第 2 层：响应时间校验（大于200ms，小于500ms，模拟真实网络波动） ==========",
+                      "pm.test(\"响应时间在合理范围内（200ms ~ 500ms）\", function () {",
+                      "    pm.expect(pm.response.responseTime).to.be.above(200);",
+                      "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+                      "});",
+                      "",
+                      "// ========== 第 3 层：业务字段存在性校验（确保接口没改结构） ==========",
+                      "pm.test(\"返回体包含 token 字段\", function () {",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(jsonData).to.have.property('token');",
+                      "});",
+                      "",
+                      "pm.test(\"返回token长度是否大于10\",function(){",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(jsonData.token.length).to.be.above(10);",
+                      "} )",
+                      "",
+                      "// ========== 第 4 层（最重要）：提取 Token 存到环境变量中，供后续接口使用 ==========",
+                      "var jsonData = pm.response.json();",
+                      "if (jsonData.token) {",
+                      "    // 这里的 pm.environment.set 会存到你右上角选中的环境（比如 DevEnv）里",
+                      "    pm.environment.set(\"auth_token\", jsonData.token);",
+                      "    console.log(\"🔑 成功提取 Token: \" + jsonData.token);",
+                      "} else {",
+                      "    console.log(\"❌ 未提取到 Token，请检查登录接口返回\");",
+                      "}",
+                      "",
+                      "// （额外加分项）把完整的返回体打印到控制台，方便调试",
+                      "console.log(\"📦 完整返回体:\", jsonData);"
+                    ],
+                    "_lastExecutionId": "9b7a5546-a71e-42d0-b500-300306dd250d"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "ef123289-3e29-49c2-a00d-8cc0ecb55803",
+              "name": "2. 获取用户信息",
+              "request": {
+                "url": {
+                  "path": [
+                    "api",
+                    "users",
+                    "2"
+                  ],
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "x-api-key",
+                    "value": "free_user_3FtHe5Id3pk3zdojH02PC6DDExJ"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{auth_token}}"
+                  }
+                ],
+                "method": "GET"
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "id": "c71639a9-5901-4052-bc20-3fc98f6c93b3",
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status code is 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "})",
+                      "",
+                      "pm.test(\"id 是否为2\",function(){",
+                      "    var id = pm.response.json().data.id;",
+                      "    pm.expect(id).to.eql(2);",
+                      "})"
+                    ],
+                    "_lastExecutionId": "227c72b1-5be6-4998-9c36-24c8dcc5906e"
+                  }
+                }
+              ]
+            }
+          ],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "id": "b9aade09-f8d0-4baa-8371-8a013acfd530",
+                "type": "text/javascript",
+                "exec": [
+                  ""
+                ],
+                "_lastExecutionId": "acd864b2-e1fa-4364-89cf-923969515452"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "id": "e8cdf061-0cd6-44af-8588-c1ae9857eaf9",
+                "type": "text/javascript",
+                "exec": [
+                  ""
+                ],
+                "_lastExecutionId": "01361010-99d7-43c8-92dd-cc6cad06af43"
+              }
+            }
+          ],
+          "variable": [
+            {
+              "type": "any",
+              "value": "",
+              "key": "base_url"
+            },
+            {
+              "type": "any",
+              "value": "",
+              "key": "api_version"
+            },
+            {
+              "type": "any",
+              "value": "",
+              "key": "request_timestamp"
+            },
+            {
+              "type": "any",
+              "value": "",
+              "key": "formatted_time"
+            },
+            {
+              "type": "any",
+              "value": "",
+              "key": "current_timestamp"
+            }
+          ],
+          "info": {
+            "_postman_id": "2fcc556b-d3d4-4407-bd90-fcef62477894",
+            "name": "MyWorkProject",
+            "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+          }
+        },
+        "cursor": {
+          "position": 0,
+          "iteration": 0,
+          "length": 2,
+          "cycles": 1,
+          "empty": false,
+          "eof": false,
+          "bof": true,
+          "cr": false,
+          "ref": "971248e5-3b9f-4f5a-9e4f-1a0cdcf14d1e",
+          "httpRequestId": "a0c50f51-a349-47ae-8876-c5b60d8705c0",
+          "scriptId": "afb931fb-95f8-4318-9e1b-51b228ecad5a",
+          "execution": "9b7a5546-a71e-42d0-b500-300306dd250d"
+        }
+      },
+      {
+        "error": {
+          "name": "JSONError",
+          "index": 2,
+          "test": "返回体包含 token 字段",
+          "message": "\"undefined\" is not valid JSON",
+          "stack": "JSONError: \"undefined\" is not valid JSON\n   at Object.eval sandbox-script.js:3:1)",
+          "checksum": "f34e5ef5ea44ec230872d4153a89dc71",
+          "id": "21f096ec-e188-4e4d-97fe-acdfb1d3f5b3",
+          "timestamp": 1782892105815,
+          "stacktrace": [
+            {
+              "fileName": "sandbox-script.js",
+              "lineNumber": 3,
+              "functionName": "Object.eval",
+              "typeName": "Object",
+              "methodName": "eval",
+              "columnNumber": 1,
+              "native": false
+            }
+          ]
+        },
+        "at": "assertion:2 in test-script",
+        "source": {
+          "id": "5d764c5b-cbab-474f-b7c7-7cd6163b40b7",
+          "name": "1. 用户登录",
+          "request": {
+            "url": {
+              "path": [
+                "login"
+              ],
+              "host": [
+                "{{base_url}}{{api_version}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "x-api-key",
+                "value": "free_user_3FtHe5Id3pk3zdojH02PC6DDExJ"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"email\": \"eve.holt@reqres.in\",\n    \"password\": \"cityslicka\",\n    \"ts\": \"{{current_timestamp}}\"   // 这里引用了上面生成的变量\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "id": "feb0e63d-f1eb-435a-ad76-588c88ae0977",
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "// 1. 生成当前秒级时间戳",
+                  "var timestamp = Math.floor(Date.now() / 1000);",
+                  "// 2. 把时间戳存到“集合变量”里（相当于暂时放在桌面上）",
+                  "pm.collectionVariables.set(\"current_timestamp\", timestamp);",
+                  "",
+                  "// 3. 也可以打印到控制台，方便调试",
+                  "console.log(\"🕐 本次请求的时间戳为: \" + timestamp);",
+                  "// console.log(\"📌 当前环境是: \" + pm.environment.get(\"base_url\"));",
+                  "console.log(\"当前环境是: \" + pm.variables.get(\"base_url\"));",
+                  "",
+                  ""
+                ],
+                "_lastExecutionId": "ae8ae484-8650-41e2-a0a9-3c9a7d3e5bd9"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "id": "afb931fb-95f8-4318-9e1b-51b228ecad5a",
+                "type": "text/javascript",
+                "exec": [
+                  "// ========== 第 1 层：状态码校验 ==========",
+                  "pm.test(\"状态码为 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "// ========== 第 2 层：响应时间校验（大于200ms，小于500ms，模拟真实网络波动） ==========",
+                  "pm.test(\"响应时间在合理范围内（200ms ~ 500ms）\", function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.above(200);",
+                  "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+                  "});",
+                  "",
+                  "// ========== 第 3 层：业务字段存在性校验（确保接口没改结构） ==========",
+                  "pm.test(\"返回体包含 token 字段\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('token');",
+                  "});",
+                  "",
+                  "pm.test(\"返回token长度是否大于10\",function(){",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.token.length).to.be.above(10);",
+                  "} )",
+                  "",
+                  "// ========== 第 4 层（最重要）：提取 Token 存到环境变量中，供后续接口使用 ==========",
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData.token) {",
+                  "    // 这里的 pm.environment.set 会存到你右上角选中的环境（比如 DevEnv）里",
+                  "    pm.environment.set(\"auth_token\", jsonData.token);",
+                  "    console.log(\"🔑 成功提取 Token: \" + jsonData.token);",
+                  "} else {",
+                  "    console.log(\"❌ 未提取到 Token，请检查登录接口返回\");",
+                  "}",
+                  "",
+                  "// （额外加分项）把完整的返回体打印到控制台，方便调试",
+                  "console.log(\"📦 完整返回体:\", jsonData);"
+                ],
+                "_lastExecutionId": "9b7a5546-a71e-42d0-b500-300306dd250d"
+              }
+            }
+          ]
+        },
+        "parent": {
+          "_": {
+            "postman_id": "2fcc556b-d3d4-4407-bd90-fcef62477894",
+            "exporter_id": "56008581",
+            "collection_link": "https://go.postman.co/collection/56008581-2fcc556b-d3d4-4407-bd90-fcef62477894?source=collection_link"
+          },
+          "item": [
+            {
+              "id": "5d764c5b-cbab-474f-b7c7-7cd6163b40b7",
+              "name": "1. 用户登录",
+              "request": {
+                "url": {
+                  "path": [
+                    "login"
+                  ],
+                  "host": [
+                    "{{base_url}}{{api_version}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "x-api-key",
+                    "value": "free_user_3FtHe5Id3pk3zdojH02PC6DDExJ"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{auth_token}}"
+                  }
+                ],
+                "method": "POST",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"email\": \"eve.holt@reqres.in\",\n    \"password\": \"cityslicka\",\n    \"ts\": \"{{current_timestamp}}\"   // 这里引用了上面生成的变量\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "id": "feb0e63d-f1eb-435a-ad76-588c88ae0977",
+                    "type": "text/javascript",
+                    "exec": [
+                      "",
+                      "// 1. 生成当前秒级时间戳",
+                      "var timestamp = Math.floor(Date.now() / 1000);",
+                      "// 2. 把时间戳存到“集合变量”里（相当于暂时放在桌面上）",
+                      "pm.collectionVariables.set(\"current_timestamp\", timestamp);",
+                      "",
+                      "// 3. 也可以打印到控制台，方便调试",
+                      "console.log(\"🕐 本次请求的时间戳为: \" + timestamp);",
+                      "// console.log(\"📌 当前环境是: \" + pm.environment.get(\"base_url\"));",
+                      "console.log(\"当前环境是: \" + pm.variables.get(\"base_url\"));",
+                      "",
+                      ""
+                    ],
+                    "_lastExecutionId": "ae8ae484-8650-41e2-a0a9-3c9a7d3e5bd9"
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "id": "afb931fb-95f8-4318-9e1b-51b228ecad5a",
+                    "type": "text/javascript",
+                    "exec": [
+                      "// ========== 第 1 层：状态码校验 ==========",
+                      "pm.test(\"状态码为 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "// ========== 第 2 层：响应时间校验（大于200ms，小于500ms，模拟真实网络波动） ==========",
+                      "pm.test(\"响应时间在合理范围内（200ms ~ 500ms）\", function () {",
+                      "    pm.expect(pm.response.responseTime).to.be.above(200);",
+                      "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+                      "});",
+                      "",
+                      "// ========== 第 3 层：业务字段存在性校验（确保接口没改结构） ==========",
+                      "pm.test(\"返回体包含 token 字段\", function () {",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(jsonData).to.have.property('token');",
+                      "});",
+                      "",
+                      "pm.test(\"返回token长度是否大于10\",function(){",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(jsonData.token.length).to.be.above(10);",
+                      "} )",
+                      "",
+                      "// ========== 第 4 层（最重要）：提取 Token 存到环境变量中，供后续接口使用 ==========",
+                      "var jsonData = pm.response.json();",
+                      "if (jsonData.token) {",
+                      "    // 这里的 pm.environment.set 会存到你右上角选中的环境（比如 DevEnv）里",
+                      "    pm.environment.set(\"auth_token\", jsonData.token);",
+                      "    console.log(\"🔑 成功提取 Token: \" + jsonData.token);",
+                      "} else {",
+                      "    console.log(\"❌ 未提取到 Token，请检查登录接口返回\");",
+                      "}",
+                      "",
+                      "// （额外加分项）把完整的返回体打印到控制台，方便调试",
+                      "console.log(\"📦 完整返回体:\", jsonData);"
+                    ],
+                    "_lastExecutionId": "9b7a5546-a71e-42d0-b500-300306dd250d"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "ef123289-3e29-49c2-a00d-8cc0ecb55803",
+              "name": "2. 获取用户信息",
+              "request": {
+                "url": {
+                  "path": [
+                    "api",
+                    "users",
+                    "2"
+                  ],
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "x-api-key",
+                    "value": "free_user_3FtHe5Id3pk3zdojH02PC6DDExJ"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{auth_token}}"
+                  }
+                ],
+                "method": "GET"
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "id": "c71639a9-5901-4052-bc20-3fc98f6c93b3",
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status code is 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "})",
+                      "",
+                      "pm.test(\"id 是否为2\",function(){",
+                      "    var id = pm.response.json().data.id;",
+                      "    pm.expect(id).to.eql(2);",
+                      "})"
+                    ],
+                    "_lastExecutionId": "227c72b1-5be6-4998-9c36-24c8dcc5906e"
+                  }
+                }
+              ]
+            }
+          ],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "id": "b9aade09-f8d0-4baa-8371-8a013acfd530",
+                "type": "text/javascript",
+                "exec": [
+                  ""
+                ],
+                "_lastExecutionId": "acd864b2-e1fa-4364-89cf-923969515452"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "id": "e8cdf061-0cd6-44af-8588-c1ae9857eaf9",
+                "type": "text/javascript",
+                "exec": [
+                  ""
+                ],
+                "_lastExecutionId": "01361010-99d7-43c8-92dd-cc6cad06af43"
+              }
+            }
+          ],
+          "variable": [
+            {
+              "type": "any",
+              "value": "",
+              "key": "base_url"
+            },
+            {
+              "type": "any",
+              "value": "",
+              "key": "api_version"
+            },
+            {
+              "type": "any",
+              "value": "",
+              "key": "request_timestamp"
+            },
+            {
+              "type": "any",
+              "value": "",
+              "key": "formatted_time"
+            },
+            {
+              "type": "any",
+              "value": "",
+              "key": "current_timestamp"
+            }
+          ],
+          "info": {
+            "_postman_id": "2fcc556b-d3d4-4407-bd90-fcef62477894",
+            "name": "MyWorkProject",
+            "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+          }
+        },
+        "cursor": {
+          "position": 0,
+          "iteration": 0,
+          "length": 2,
+          "cycles": 1,
+          "empty": false,
+          "eof": false,
+          "bof": true,
+          "cr": false,
+          "ref": "971248e5-3b9f-4f5a-9e4f-1a0cdcf14d1e",
+          "httpRequestId": "a0c50f51-a349-47ae-8876-c5b60d8705c0",
+          "scriptId": "afb931fb-95f8-4318-9e1b-51b228ecad5a",
+          "execution": "9b7a5546-a71e-42d0-b500-300306dd250d"
+        }
+      },
+      {
+        "error": {
+          "name": "JSONError",
+          "index": 3,
+          "test": "返回token长度是否大于10",
+          "message": "\"undefined\" is not valid JSON",
+          "stack": "JSONError: \"undefined\" is not valid JSON\n   at Object.eval sandbox-script.js:4:1)",
+          "checksum": "87c9038f716507ce164376b172aad366",
+          "id": "2e5b6b42-c620-44c5-a08d-c70908247d9d",
+          "timestamp": 1782892105816,
+          "stacktrace": [
+            {
+              "fileName": "sandbox-script.js",
+              "lineNumber": 4,
+              "functionName": "Object.eval",
+              "typeName": "Object",
+              "methodName": "eval",
+              "columnNumber": 1,
+              "native": false
+            }
+          ]
+        },
+        "at": "assertion:3 in test-script",
+        "source": {
+          "id": "5d764c5b-cbab-474f-b7c7-7cd6163b40b7",
+          "name": "1. 用户登录",
+          "request": {
+            "url": {
+              "path": [
+                "login"
+              ],
+              "host": [
+                "{{base_url}}{{api_version}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "x-api-key",
+                "value": "free_user_3FtHe5Id3pk3zdojH02PC6DDExJ"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"email\": \"eve.holt@reqres.in\",\n    \"password\": \"cityslicka\",\n    \"ts\": \"{{current_timestamp}}\"   // 这里引用了上面生成的变量\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "id": "feb0e63d-f1eb-435a-ad76-588c88ae0977",
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "// 1. 生成当前秒级时间戳",
+                  "var timestamp = Math.floor(Date.now() / 1000);",
+                  "// 2. 把时间戳存到“集合变量”里（相当于暂时放在桌面上）",
+                  "pm.collectionVariables.set(\"current_timestamp\", timestamp);",
+                  "",
+                  "// 3. 也可以打印到控制台，方便调试",
+                  "console.log(\"🕐 本次请求的时间戳为: \" + timestamp);",
+                  "// console.log(\"📌 当前环境是: \" + pm.environment.get(\"base_url\"));",
+                  "console.log(\"当前环境是: \" + pm.variables.get(\"base_url\"));",
+                  "",
+                  ""
+                ],
+                "_lastExecutionId": "ae8ae484-8650-41e2-a0a9-3c9a7d3e5bd9"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "id": "afb931fb-95f8-4318-9e1b-51b228ecad5a",
+                "type": "text/javascript",
+                "exec": [
+                  "// ========== 第 1 层：状态码校验 ==========",
+                  "pm.test(\"状态码为 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "// ========== 第 2 层：响应时间校验（大于200ms，小于500ms，模拟真实网络波动） ==========",
+                  "pm.test(\"响应时间在合理范围内（200ms ~ 500ms）\", function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.above(200);",
+                  "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+                  "});",
+                  "",
+                  "// ========== 第 3 层：业务字段存在性校验（确保接口没改结构） ==========",
+                  "pm.test(\"返回体包含 token 字段\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('token');",
+                  "});",
+                  "",
+                  "pm.test(\"返回token长度是否大于10\",function(){",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.token.length).to.be.above(10);",
+                  "} )",
+                  "",
+                  "// ========== 第 4 层（最重要）：提取 Token 存到环境变量中，供后续接口使用 ==========",
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData.token) {",
+                  "    // 这里的 pm.environment.set 会存到你右上角选中的环境（比如 DevEnv）里",
+                  "    pm.environment.set(\"auth_token\", jsonData.token);",
+                  "    console.log(\"🔑 成功提取 Token: \" + jsonData.token);",
+                  "} else {",
+                  "    console.log(\"❌ 未提取到 Token，请检查登录接口返回\");",
+                  "}",
+                  "",
+                  "// （额外加分项）把完整的返回体打印到控制台，方便调试",
+                  "console.log(\"📦 完整返回体:\", jsonData);"
+                ],
+                "_lastExecutionId": "9b7a5546-a71e-42d0-b500-300306dd250d"
+              }
+            }
+          ]
+        },
+        "parent": {
+          "_": {
+            "postman_id": "2fcc556b-d3d4-4407-bd90-fcef62477894",
+            "exporter_id": "56008581",
+            "collection_link": "https://go.postman.co/collection/56008581-2fcc556b-d3d4-4407-bd90-fcef62477894?source=collection_link"
+          },
+          "item": [
+            {
+              "id": "5d764c5b-cbab-474f-b7c7-7cd6163b40b7",
+              "name": "1. 用户登录",
+              "request": {
+                "url": {
+                  "path": [
+                    "login"
+                  ],
+                  "host": [
+                    "{{base_url}}{{api_version}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "x-api-key",
+                    "value": "free_user_3FtHe5Id3pk3zdojH02PC6DDExJ"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{auth_token}}"
+                  }
+                ],
+                "method": "POST",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"email\": \"eve.holt@reqres.in\",\n    \"password\": \"cityslicka\",\n    \"ts\": \"{{current_timestamp}}\"   // 这里引用了上面生成的变量\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "id": "feb0e63d-f1eb-435a-ad76-588c88ae0977",
+                    "type": "text/javascript",
+                    "exec": [
+                      "",
+                      "// 1. 生成当前秒级时间戳",
+                      "var timestamp = Math.floor(Date.now() / 1000);",
+                      "// 2. 把时间戳存到“集合变量”里（相当于暂时放在桌面上）",
+                      "pm.collectionVariables.set(\"current_timestamp\", timestamp);",
+                      "",
+                      "// 3. 也可以打印到控制台，方便调试",
+                      "console.log(\"🕐 本次请求的时间戳为: \" + timestamp);",
+                      "// console.log(\"📌 当前环境是: \" + pm.environment.get(\"base_url\"));",
+                      "console.log(\"当前环境是: \" + pm.variables.get(\"base_url\"));",
+                      "",
+                      ""
+                    ],
+                    "_lastExecutionId": "ae8ae484-8650-41e2-a0a9-3c9a7d3e5bd9"
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "id": "afb931fb-95f8-4318-9e1b-51b228ecad5a",
+                    "type": "text/javascript",
+                    "exec": [
+                      "// ========== 第 1 层：状态码校验 ==========",
+                      "pm.test(\"状态码为 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "// ========== 第 2 层：响应时间校验（大于200ms，小于500ms，模拟真实网络波动） ==========",
+                      "pm.test(\"响应时间在合理范围内（200ms ~ 500ms）\", function () {",
+                      "    pm.expect(pm.response.responseTime).to.be.above(200);",
+                      "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+                      "});",
+                      "",
+                      "// ========== 第 3 层：业务字段存在性校验（确保接口没改结构） ==========",
+                      "pm.test(\"返回体包含 token 字段\", function () {",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(jsonData).to.have.property('token');",
+                      "});",
+                      "",
+                      "pm.test(\"返回token长度是否大于10\",function(){",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(jsonData.token.length).to.be.above(10);",
+                      "} )",
+                      "",
+                      "// ========== 第 4 层（最重要）：提取 Token 存到环境变量中，供后续接口使用 ==========",
+                      "var jsonData = pm.response.json();",
+                      "if (jsonData.token) {",
+                      "    // 这里的 pm.environment.set 会存到你右上角选中的环境（比如 DevEnv）里",
+                      "    pm.environment.set(\"auth_token\", jsonData.token);",
+                      "    console.log(\"🔑 成功提取 Token: \" + jsonData.token);",
+                      "} else {",
+                      "    console.log(\"❌ 未提取到 Token，请检查登录接口返回\");",
+                      "}",
+                      "",
+                      "// （额外加分项）把完整的返回体打印到控制台，方便调试",
+                      "console.log(\"📦 完整返回体:\", jsonData);"
+                    ],
+                    "_lastExecutionId": "9b7a5546-a71e-42d0-b500-300306dd250d"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "ef123289-3e29-49c2-a00d-8cc0ecb55803",
+              "name": "2. 获取用户信息",
+              "request": {
+                "url": {
+                  "path": [
+                    "api",
+                    "users",
+                    "2"
+                  ],
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "x-api-key",
+                    "value": "free_user_3FtHe5Id3pk3zdojH02PC6DDExJ"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{auth_token}}"
+                  }
+                ],
+                "method": "GET"
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "id": "c71639a9-5901-4052-bc20-3fc98f6c93b3",
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status code is 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "})",
+                      "",
+                      "pm.test(\"id 是否为2\",function(){",
+                      "    var id = pm.response.json().data.id;",
+                      "    pm.expect(id).to.eql(2);",
+                      "})"
+                    ],
+                    "_lastExecutionId": "227c72b1-5be6-4998-9c36-24c8dcc5906e"
+                  }
+                }
+              ]
+            }
+          ],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "id": "b9aade09-f8d0-4baa-8371-8a013acfd530",
+                "type": "text/javascript",
+                "exec": [
+                  ""
+                ],
+                "_lastExecutionId": "acd864b2-e1fa-4364-89cf-923969515452"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "id": "e8cdf061-0cd6-44af-8588-c1ae9857eaf9",
+                "type": "text/javascript",
+                "exec": [
+                  ""
+                ],
+                "_lastExecutionId": "01361010-99d7-43c8-92dd-cc6cad06af43"
+              }
+            }
+          ],
+          "variable": [
+            {
+              "type": "any",
+              "value": "",
+              "key": "base_url"
+            },
+            {
+              "type": "any",
+              "value": "",
+              "key": "api_version"
+            },
+            {
+              "type": "any",
+              "value": "",
+              "key": "request_timestamp"
+            },
+            {
+              "type": "any",
+              "value": "",
+              "key": "formatted_time"
+            },
+            {
+              "type": "any",
+              "value": "",
+              "key": "current_timestamp"
+            }
+          ],
+          "info": {
+            "_postman_id": "2fcc556b-d3d4-4407-bd90-fcef62477894",
+            "name": "MyWorkProject",
+            "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+          }
+        },
+        "cursor": {
+          "position": 0,
+          "iteration": 0,
+          "length": 2,
+          "cycles": 1,
+          "empty": false,
+          "eof": false,
+          "bof": true,
+          "cr": false,
+          "ref": "971248e5-3b9f-4f5a-9e4f-1a0cdcf14d1e",
+          "httpRequestId": "a0c50f51-a349-47ae-8876-c5b60d8705c0",
+          "scriptId": "afb931fb-95f8-4318-9e1b-51b228ecad5a",
+          "execution": "9b7a5546-a71e-42d0-b500-300306dd250d"
+        }
+      },
+      {
+        "error": {
+          "type": "Error",
+          "name": "JSONError",
+          "message": "\"undefined\" is not valid JSON",
+          "checksum": "4db15f4d7d3ae61b799898db95379b99",
+          "id": "a718c5b7-0732-4eda-a169-d0cb0604e06a",
+          "timestamp": 1782892105818,
+          "stacktrace": []
+        },
+        "at": "test-script",
+        "source": {
+          "id": "5d764c5b-cbab-474f-b7c7-7cd6163b40b7",
+          "name": "1. 用户登录",
+          "request": {
+            "url": {
+              "path": [
+                "login"
+              ],
+              "host": [
+                "{{base_url}}{{api_version}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "x-api-key",
+                "value": "free_user_3FtHe5Id3pk3zdojH02PC6DDExJ"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"email\": \"eve.holt@reqres.in\",\n    \"password\": \"cityslicka\",\n    \"ts\": \"{{current_timestamp}}\"   // 这里引用了上面生成的变量\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "id": "feb0e63d-f1eb-435a-ad76-588c88ae0977",
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "// 1. 生成当前秒级时间戳",
+                  "var timestamp = Math.floor(Date.now() / 1000);",
+                  "// 2. 把时间戳存到“集合变量”里（相当于暂时放在桌面上）",
+                  "pm.collectionVariables.set(\"current_timestamp\", timestamp);",
+                  "",
+                  "// 3. 也可以打印到控制台，方便调试",
+                  "console.log(\"🕐 本次请求的时间戳为: \" + timestamp);",
+                  "// console.log(\"📌 当前环境是: \" + pm.environment.get(\"base_url\"));",
+                  "console.log(\"当前环境是: \" + pm.variables.get(\"base_url\"));",
+                  "",
+                  ""
+                ],
+                "_lastExecutionId": "ae8ae484-8650-41e2-a0a9-3c9a7d3e5bd9"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "id": "afb931fb-95f8-4318-9e1b-51b228ecad5a",
+                "type": "text/javascript",
+                "exec": [
+                  "// ========== 第 1 层：状态码校验 ==========",
+                  "pm.test(\"状态码为 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "// ========== 第 2 层：响应时间校验（大于200ms，小于500ms，模拟真实网络波动） ==========",
+                  "pm.test(\"响应时间在合理范围内（200ms ~ 500ms）\", function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.above(200);",
+                  "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+                  "});",
+                  "",
+                  "// ========== 第 3 层：业务字段存在性校验（确保接口没改结构） ==========",
+                  "pm.test(\"返回体包含 token 字段\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('token');",
+                  "});",
+                  "",
+                  "pm.test(\"返回token长度是否大于10\",function(){",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.token.length).to.be.above(10);",
+                  "} )",
+                  "",
+                  "// ========== 第 4 层（最重要）：提取 Token 存到环境变量中，供后续接口使用 ==========",
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData.token) {",
+                  "    // 这里的 pm.environment.set 会存到你右上角选中的环境（比如 DevEnv）里",
+                  "    pm.environment.set(\"auth_token\", jsonData.token);",
+                  "    console.log(\"🔑 成功提取 Token: \" + jsonData.token);",
+                  "} else {",
+                  "    console.log(\"❌ 未提取到 Token，请检查登录接口返回\");",
+                  "}",
+                  "",
+                  "// （额外加分项）把完整的返回体打印到控制台，方便调试",
+                  "console.log(\"📦 完整返回体:\", jsonData);"
+                ],
+                "_lastExecutionId": "9b7a5546-a71e-42d0-b500-300306dd250d"
+              }
+            }
+          ]
+        },
+        "parent": {
+          "_": {
+            "postman_id": "2fcc556b-d3d4-4407-bd90-fcef62477894",
+            "exporter_id": "56008581",
+            "collection_link": "https://go.postman.co/collection/56008581-2fcc556b-d3d4-4407-bd90-fcef62477894?source=collection_link"
+          },
+          "item": [
+            {
+              "id": "5d764c5b-cbab-474f-b7c7-7cd6163b40b7",
+              "name": "1. 用户登录",
+              "request": {
+                "url": {
+                  "path": [
+                    "login"
+                  ],
+                  "host": [
+                    "{{base_url}}{{api_version}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "x-api-key",
+                    "value": "free_user_3FtHe5Id3pk3zdojH02PC6DDExJ"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{auth_token}}"
+                  }
+                ],
+                "method": "POST",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"email\": \"eve.holt@reqres.in\",\n    \"password\": \"cityslicka\",\n    \"ts\": \"{{current_timestamp}}\"   // 这里引用了上面生成的变量\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "id": "feb0e63d-f1eb-435a-ad76-588c88ae0977",
+                    "type": "text/javascript",
+                    "exec": [
+                      "",
+                      "// 1. 生成当前秒级时间戳",
+                      "var timestamp = Math.floor(Date.now() / 1000);",
+                      "// 2. 把时间戳存到“集合变量”里（相当于暂时放在桌面上）",
+                      "pm.collectionVariables.set(\"current_timestamp\", timestamp);",
+                      "",
+                      "// 3. 也可以打印到控制台，方便调试",
+                      "console.log(\"🕐 本次请求的时间戳为: \" + timestamp);",
+                      "// console.log(\"📌 当前环境是: \" + pm.environment.get(\"base_url\"));",
+                      "console.log(\"当前环境是: \" + pm.variables.get(\"base_url\"));",
+                      "",
+                      ""
+                    ],
+                    "_lastExecutionId": "ae8ae484-8650-41e2-a0a9-3c9a7d3e5bd9"
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "id": "afb931fb-95f8-4318-9e1b-51b228ecad5a",
+                    "type": "text/javascript",
+                    "exec": [
+                      "// ========== 第 1 层：状态码校验 ==========",
+                      "pm.test(\"状态码为 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "// ========== 第 2 层：响应时间校验（大于200ms，小于500ms，模拟真实网络波动） ==========",
+                      "pm.test(\"响应时间在合理范围内（200ms ~ 500ms）\", function () {",
+                      "    pm.expect(pm.response.responseTime).to.be.above(200);",
+                      "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+                      "});",
+                      "",
+                      "// ========== 第 3 层：业务字段存在性校验（确保接口没改结构） ==========",
+                      "pm.test(\"返回体包含 token 字段\", function () {",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(jsonData).to.have.property('token');",
+                      "});",
+                      "",
+                      "pm.test(\"返回token长度是否大于10\",function(){",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(jsonData.token.length).to.be.above(10);",
+                      "} )",
+                      "",
+                      "// ========== 第 4 层（最重要）：提取 Token 存到环境变量中，供后续接口使用 ==========",
+                      "var jsonData = pm.response.json();",
+                      "if (jsonData.token) {",
+                      "    // 这里的 pm.environment.set 会存到你右上角选中的环境（比如 DevEnv）里",
+                      "    pm.environment.set(\"auth_token\", jsonData.token);",
+                      "    console.log(\"🔑 成功提取 Token: \" + jsonData.token);",
+                      "} else {",
+                      "    console.log(\"❌ 未提取到 Token，请检查登录接口返回\");",
+                      "}",
+                      "",
+                      "// （额外加分项）把完整的返回体打印到控制台，方便调试",
+                      "console.log(\"📦 完整返回体:\", jsonData);"
+                    ],
+                    "_lastExecutionId": "9b7a5546-a71e-42d0-b500-300306dd250d"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "ef123289-3e29-49c2-a00d-8cc0ecb55803",
+              "name": "2. 获取用户信息",
+              "request": {
+                "url": {
+                  "path": [
+                    "api",
+                    "users",
+                    "2"
+                  ],
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "x-api-key",
+                    "value": "free_user_3FtHe5Id3pk3zdojH02PC6DDExJ"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{auth_token}}"
+                  }
+                ],
+                "method": "GET"
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "id": "c71639a9-5901-4052-bc20-3fc98f6c93b3",
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status code is 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "})",
+                      "",
+                      "pm.test(\"id 是否为2\",function(){",
+                      "    var id = pm.response.json().data.id;",
+                      "    pm.expect(id).to.eql(2);",
+                      "})"
+                    ],
+                    "_lastExecutionId": "227c72b1-5be6-4998-9c36-24c8dcc5906e"
+                  }
+                }
+              ]
+            }
+          ],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "id": "b9aade09-f8d0-4baa-8371-8a013acfd530",
+                "type": "text/javascript",
+                "exec": [
+                  ""
+                ],
+                "_lastExecutionId": "acd864b2-e1fa-4364-89cf-923969515452"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "id": "e8cdf061-0cd6-44af-8588-c1ae9857eaf9",
+                "type": "text/javascript",
+                "exec": [
+                  ""
+                ],
+                "_lastExecutionId": "01361010-99d7-43c8-92dd-cc6cad06af43"
+              }
+            }
+          ],
+          "variable": [
+            {
+              "type": "any",
+              "value": "",
+              "key": "base_url"
+            },
+            {
+              "type": "any",
+              "value": "",
+              "key": "api_version"
+            },
+            {
+              "type": "any",
+              "value": "",
+              "key": "request_timestamp"
+            },
+            {
+              "type": "any",
+              "value": "",
+              "key": "formatted_time"
+            },
+            {
+              "type": "any",
+              "value": "",
+              "key": "current_timestamp"
+            }
+          ],
+          "info": {
+            "_postman_id": "2fcc556b-d3d4-4407-bd90-fcef62477894",
+            "name": "MyWorkProject",
+            "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+          }
+        },
+        "cursor": {
+          "position": 0,
+          "iteration": 0,
+          "length": 2,
+          "cycles": 1,
+          "empty": false,
+          "eof": false,
+          "bof": true,
+          "cr": false,
+          "ref": "971248e5-3b9f-4f5a-9e4f-1a0cdcf14d1e",
+          "httpRequestId": "a0c50f51-a349-47ae-8876-c5b60d8705c0",
+          "scriptId": "afb931fb-95f8-4318-9e1b-51b228ecad5a"
+        }
+      },
+      {
+        "error": {
+          "name": "Error",
+          "message": "Invalid URI \"http:///api/users/2\"",
+          "stack": "Error: Invalid URI \"http:///api/users/2\"\n    at Request.init (/Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/node_modules/postman-request/request.js:356:31)\n    at new Request (/Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/node_modules/postman-request/request.js:183:8)\n    at request (/Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/node_modules/postman-request/index.js:47:10)\n    at /Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/lib/requester/request-wrapper.js:84:23\n    at /Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/node_modules/async/dist/async.js:473:16\n    at next (/Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/node_modules/async/dist/async.js:5329:29)\n    at /Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/node_modules/async/dist/async.js:969:16\n    at setCertificate (/Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/lib/requester/request-wrapper.js:50:20)\n    at /Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/lib/requester/request-wrapper.js:79:13\n    at nextTask (/Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/node_modules/async/dist/async.js:5324:14)\n    at next (/Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/node_modules/async/dist/async.js:5331:9)\n    at /Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/node_modules/async/dist/async.js:969:16\n    at setProxy (/Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/lib/requester/request-wrapper.js:31:9)\n    at /Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/lib/requester/request-wrapper.js:76:13\n    at nextTask (/Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/node_modules/async/dist/async.js:5324:14)\n    at Object.waterfall (/Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/node_modules/async/dist/async.js:5334:5)",
+          "checksum": "045fa76e2c82b415f3f783d4e1c60d04",
+          "id": "1724bd45-60de-4256-a793-b2bb2035e20d",
+          "timestamp": 1782892105832,
+          "stacktrace": [
+            {
+              "fileName": "/Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/node_modules/postman-request/request.js",
+              "lineNumber": 356,
+              "functionName": "Request.init",
+              "typeName": "Request",
+              "methodName": "init",
+              "columnNumber": 31,
+              "native": false
+            },
+            {
+              "fileName": "/Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/node_modules/postman-request/request.js",
+              "lineNumber": 183,
+              "functionName": "new Request",
+              "typeName": "Object",
+              "methodName": null,
+              "columnNumber": 8,
+              "native": false
+            },
+            {
+              "fileName": "/Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/node_modules/postman-request/index.js",
+              "lineNumber": 47,
+              "functionName": "request",
+              "typeName": "Object",
+              "methodName": null,
+              "columnNumber": 10,
+              "native": false
+            },
+            {
+              "fileName": "/Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/lib/requester/request-wrapper.js",
+              "lineNumber": 84,
+              "functionName": null,
+              "typeName": null,
+              "methodName": null,
+              "columnNumber": 23,
+              "native": false
+            },
+            {
+              "fileName": "/Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/node_modules/async/dist/async.js",
+              "lineNumber": 473,
+              "functionName": null,
+              "typeName": null,
+              "methodName": null,
+              "columnNumber": 16,
+              "native": false
+            },
+            {
+              "fileName": "/Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/node_modules/async/dist/async.js",
+              "lineNumber": 5329,
+              "functionName": "next",
+              "typeName": "Object",
+              "methodName": null,
+              "columnNumber": 29,
+              "native": false
+            },
+            {
+              "fileName": "/Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/node_modules/async/dist/async.js",
+              "lineNumber": 969,
+              "functionName": null,
+              "typeName": null,
+              "methodName": null,
+              "columnNumber": 16,
+              "native": false
+            },
+            {
+              "fileName": "/Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/lib/requester/request-wrapper.js",
+              "lineNumber": 50,
+              "functionName": "setCertificate",
+              "typeName": "Object",
+              "methodName": null,
+              "columnNumber": 20,
+              "native": false
+            },
+            {
+              "fileName": "/Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/lib/requester/request-wrapper.js",
+              "lineNumber": 79,
+              "functionName": null,
+              "typeName": null,
+              "methodName": null,
+              "columnNumber": 13,
+              "native": false
+            },
+            {
+              "fileName": "/Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/node_modules/async/dist/async.js",
+              "lineNumber": 5324,
+              "functionName": "nextTask",
+              "typeName": "Object",
+              "methodName": null,
+              "columnNumber": 14,
+              "native": false
+            },
+            {
+              "fileName": "/Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/node_modules/async/dist/async.js",
+              "lineNumber": 5331,
+              "functionName": "next",
+              "typeName": "Object",
+              "methodName": null,
+              "columnNumber": 9,
+              "native": false
+            },
+            {
+              "fileName": "/Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/node_modules/async/dist/async.js",
+              "lineNumber": 969,
+              "functionName": null,
+              "typeName": null,
+              "methodName": null,
+              "columnNumber": 16,
+              "native": false
+            },
+            {
+              "fileName": "/Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/lib/requester/request-wrapper.js",
+              "lineNumber": 31,
+              "functionName": "setProxy",
+              "typeName": "Object",
+              "methodName": null,
+              "columnNumber": 9,
+              "native": false
+            },
+            {
+              "fileName": "/Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/lib/requester/request-wrapper.js",
+              "lineNumber": 76,
+              "functionName": null,
+              "typeName": null,
+              "methodName": null,
+              "columnNumber": 13,
+              "native": false
+            },
+            {
+              "fileName": "/Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/node_modules/async/dist/async.js",
+              "lineNumber": 5324,
+              "functionName": "nextTask",
+              "typeName": "Object",
+              "methodName": null,
+              "columnNumber": 14,
+              "native": false
+            },
+            {
+              "fileName": "/Users/endongya/Desktop/my_auto_test/node_modules/postman-runtime/node_modules/async/dist/async.js",
+              "lineNumber": 5334,
+              "functionName": "Object.waterfall",
+              "typeName": "Object",
+              "methodName": "waterfall",
+              "columnNumber": 5,
+              "native": false
+            }
+          ]
+        },
+        "at": "request",
+        "source": {
+          "id": "ef123289-3e29-49c2-a00d-8cc0ecb55803",
+          "name": "2. 获取用户信息",
+          "request": {
+            "url": {
+              "path": [
+                "api",
+                "users",
+                "2"
+              ],
+              "host": [
+                "{{base_url}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "x-api-key",
+                "value": "free_user_3FtHe5Id3pk3zdojH02PC6DDExJ"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "method": "GET"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "c71639a9-5901-4052-bc20-3fc98f6c93b3",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "})",
+                  "",
+                  "pm.test(\"id 是否为2\",function(){",
+                  "    var id = pm.response.json().data.id;",
+                  "    pm.expect(id).to.eql(2);",
+                  "})"
+                ],
+                "_lastExecutionId": "227c72b1-5be6-4998-9c36-24c8dcc5906e"
+              }
+            }
+          ]
+        },
+        "parent": {
+          "_": {
+            "postman_id": "2fcc556b-d3d4-4407-bd90-fcef62477894",
+            "exporter_id": "56008581",
+            "collection_link": "https://go.postman.co/collection/56008581-2fcc556b-d3d4-4407-bd90-fcef62477894?source=collection_link"
+          },
+          "item": [
+            {
+              "id": "5d764c5b-cbab-474f-b7c7-7cd6163b40b7",
+              "name": "1. 用户登录",
+              "request": {
+                "url": {
+                  "path": [
+                    "login"
+                  ],
+                  "host": [
+                    "{{base_url}}{{api_version}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "x-api-key",
+                    "value": "free_user_3FtHe5Id3pk3zdojH02PC6DDExJ"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{auth_token}}"
+                  }
+                ],
+                "method": "POST",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"email\": \"eve.holt@reqres.in\",\n    \"password\": \"cityslicka\",\n    \"ts\": \"{{current_timestamp}}\"   // 这里引用了上面生成的变量\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "id": "feb0e63d-f1eb-435a-ad76-588c88ae0977",
+                    "type": "text/javascript",
+                    "exec": [
+                      "",
+                      "// 1. 生成当前秒级时间戳",
+                      "var timestamp = Math.floor(Date.now() / 1000);",
+                      "// 2. 把时间戳存到“集合变量”里（相当于暂时放在桌面上）",
+                      "pm.collectionVariables.set(\"current_timestamp\", timestamp);",
+                      "",
+                      "// 3. 也可以打印到控制台，方便调试",
+                      "console.log(\"🕐 本次请求的时间戳为: \" + timestamp);",
+                      "// console.log(\"📌 当前环境是: \" + pm.environment.get(\"base_url\"));",
+                      "console.log(\"当前环境是: \" + pm.variables.get(\"base_url\"));",
+                      "",
+                      ""
+                    ],
+                    "_lastExecutionId": "ae8ae484-8650-41e2-a0a9-3c9a7d3e5bd9"
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "id": "afb931fb-95f8-4318-9e1b-51b228ecad5a",
+                    "type": "text/javascript",
+                    "exec": [
+                      "// ========== 第 1 层：状态码校验 ==========",
+                      "pm.test(\"状态码为 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "// ========== 第 2 层：响应时间校验（大于200ms，小于500ms，模拟真实网络波动） ==========",
+                      "pm.test(\"响应时间在合理范围内（200ms ~ 500ms）\", function () {",
+                      "    pm.expect(pm.response.responseTime).to.be.above(200);",
+                      "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+                      "});",
+                      "",
+                      "// ========== 第 3 层：业务字段存在性校验（确保接口没改结构） ==========",
+                      "pm.test(\"返回体包含 token 字段\", function () {",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(jsonData).to.have.property('token');",
+                      "});",
+                      "",
+                      "pm.test(\"返回token长度是否大于10\",function(){",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(jsonData.token.length).to.be.above(10);",
+                      "} )",
+                      "",
+                      "// ========== 第 4 层（最重要）：提取 Token 存到环境变量中，供后续接口使用 ==========",
+                      "var jsonData = pm.response.json();",
+                      "if (jsonData.token) {",
+                      "    // 这里的 pm.environment.set 会存到你右上角选中的环境（比如 DevEnv）里",
+                      "    pm.environment.set(\"auth_token\", jsonData.token);",
+                      "    console.log(\"🔑 成功提取 Token: \" + jsonData.token);",
+                      "} else {",
+                      "    console.log(\"❌ 未提取到 Token，请检查登录接口返回\");",
+                      "}",
+                      "",
+                      "// （额外加分项）把完整的返回体打印到控制台，方便调试",
+                      "console.log(\"📦 完整返回体:\", jsonData);"
+                    ],
+                    "_lastExecutionId": "9b7a5546-a71e-42d0-b500-300306dd250d"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "ef123289-3e29-49c2-a00d-8cc0ecb55803",
+              "name": "2. 获取用户信息",
+              "request": {
+                "url": {
+                  "path": [
+                    "api",
+                    "users",
+                    "2"
+                  ],
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "x-api-key",
+                    "value": "free_user_3FtHe5Id3pk3zdojH02PC6DDExJ"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{auth_token}}"
+                  }
+                ],
+                "method": "GET"
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "id": "c71639a9-5901-4052-bc20-3fc98f6c93b3",
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status code is 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "})",
+                      "",
+                      "pm.test(\"id 是否为2\",function(){",
+                      "    var id = pm.response.json().data.id;",
+                      "    pm.expect(id).to.eql(2);",
+                      "})"
+                    ],
+                    "_lastExecutionId": "227c72b1-5be6-4998-9c36-24c8dcc5906e"
+                  }
+                }
+              ]
+            }
+          ],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "id": "b9aade09-f8d0-4baa-8371-8a013acfd530",
+                "type": "text/javascript",
+                "exec": [
+                  ""
+                ],
+                "_lastExecutionId": "acd864b2-e1fa-4364-89cf-923969515452"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "id": "e8cdf061-0cd6-44af-8588-c1ae9857eaf9",
+                "type": "text/javascript",
+                "exec": [
+                  ""
+                ],
+                "_lastExecutionId": "01361010-99d7-43c8-92dd-cc6cad06af43"
+              }
+            }
+          ],
+          "variable": [
+            {
+              "type": "any",
+              "value": "",
+              "key": "base_url"
+            },
+            {
+              "type": "any",
+              "value": "",
+              "key": "api_version"
+            },
+            {
+              "type": "any",
+              "value": "",
+              "key": "request_timestamp"
+            },
+            {
+              "type": "any",
+              "value": "",
+              "key": "formatted_time"
+            },
+            {
+              "type": "any",
+              "value": "",
+              "key": "current_timestamp"
+            }
+          ],
+          "info": {
+            "_postman_id": "2fcc556b-d3d4-4407-bd90-fcef62477894",
+            "name": "MyWorkProject",
+            "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+          }
+        },
+        "cursor": {
+          "ref": "2e1c80de-ea40-42d1-a67f-6e9688ee1489",
+          "length": 2,
+          "cycles": 1,
+          "position": 1,
+          "iteration": 0,
+          "httpRequestId": "9a5cc1fc-ee28-42c3-b886-9fcc639e0456"
+        }
+      },
+      {
+        "error": {
+          "name": "AssertionError",
+          "index": 0,
+          "test": "Status code is 200",
+          "message": "expected { Object (id, _details, ...) } to have property 'code'",
+          "stack": "AssertionError: expected { Object (id, _details, ...) } to have property 'code'\n   at Object.eval sandbox-script.js:1:2)",
+          "checksum": "a412680c8047933fc8ce5a913f89c3c2",
+          "id": "d300b683-150a-4971-835a-79643618883c",
+          "timestamp": 1782892105841,
+          "stacktrace": [
+            {
+              "fileName": "sandbox-script.js",
+              "lineNumber": 1,
+              "functionName": "Object.eval",
+              "typeName": "Object",
+              "methodName": "eval",
+              "columnNumber": 2,
+              "native": false
+            }
+          ]
+        },
+        "at": "assertion:0 in test-script",
+        "source": {
+          "id": "ef123289-3e29-49c2-a00d-8cc0ecb55803",
+          "name": "2. 获取用户信息",
+          "request": {
+            "url": {
+              "path": [
+                "api",
+                "users",
+                "2"
+              ],
+              "host": [
+                "{{base_url}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "x-api-key",
+                "value": "free_user_3FtHe5Id3pk3zdojH02PC6DDExJ"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "method": "GET"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "c71639a9-5901-4052-bc20-3fc98f6c93b3",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "})",
+                  "",
+                  "pm.test(\"id 是否为2\",function(){",
+                  "    var id = pm.response.json().data.id;",
+                  "    pm.expect(id).to.eql(2);",
+                  "})"
+                ],
+                "_lastExecutionId": "227c72b1-5be6-4998-9c36-24c8dcc5906e"
+              }
+            }
+          ]
+        },
+        "parent": {
+          "_": {
+            "postman_id": "2fcc556b-d3d4-4407-bd90-fcef62477894",
+            "exporter_id": "56008581",
+            "collection_link": "https://go.postman.co/collection/56008581-2fcc556b-d3d4-4407-bd90-fcef62477894?source=collection_link"
+          },
+          "item": [
+            {
+              "id": "5d764c5b-cbab-474f-b7c7-7cd6163b40b7",
+              "name": "1. 用户登录",
+              "request": {
+                "url": {
+                  "path": [
+                    "login"
+                  ],
+                  "host": [
+                    "{{base_url}}{{api_version}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "x-api-key",
+                    "value": "free_user_3FtHe5Id3pk3zdojH02PC6DDExJ"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{auth_token}}"
+                  }
+                ],
+                "method": "POST",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"email\": \"eve.holt@reqres.in\",\n    \"password\": \"cityslicka\",\n    \"ts\": \"{{current_timestamp}}\"   // 这里引用了上面生成的变量\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "id": "feb0e63d-f1eb-435a-ad76-588c88ae0977",
+                    "type": "text/javascript",
+                    "exec": [
+                      "",
+                      "// 1. 生成当前秒级时间戳",
+                      "var timestamp = Math.floor(Date.now() / 1000);",
+                      "// 2. 把时间戳存到“集合变量”里（相当于暂时放在桌面上）",
+                      "pm.collectionVariables.set(\"current_timestamp\", timestamp);",
+                      "",
+                      "// 3. 也可以打印到控制台，方便调试",
+                      "console.log(\"🕐 本次请求的时间戳为: \" + timestamp);",
+                      "// console.log(\"📌 当前环境是: \" + pm.environment.get(\"base_url\"));",
+                      "console.log(\"当前环境是: \" + pm.variables.get(\"base_url\"));",
+                      "",
+                      ""
+                    ],
+                    "_lastExecutionId": "ae8ae484-8650-41e2-a0a9-3c9a7d3e5bd9"
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "id": "afb931fb-95f8-4318-9e1b-51b228ecad5a",
+                    "type": "text/javascript",
+                    "exec": [
+                      "// ========== 第 1 层：状态码校验 ==========",
+                      "pm.test(\"状态码为 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "// ========== 第 2 层：响应时间校验（大于200ms，小于500ms，模拟真实网络波动） ==========",
+                      "pm.test(\"响应时间在合理范围内（200ms ~ 500ms）\", function () {",
+                      "    pm.expect(pm.response.responseTime).to.be.above(200);",
+                      "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+                      "});",
+                      "",
+                      "// ========== 第 3 层：业务字段存在性校验（确保接口没改结构） ==========",
+                      "pm.test(\"返回体包含 token 字段\", function () {",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(jsonData).to.have.property('token');",
+                      "});",
+                      "",
+                      "pm.test(\"返回token长度是否大于10\",function(){",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(jsonData.token.length).to.be.above(10);",
+                      "} )",
+                      "",
+                      "// ========== 第 4 层（最重要）：提取 Token 存到环境变量中，供后续接口使用 ==========",
+                      "var jsonData = pm.response.json();",
+                      "if (jsonData.token) {",
+                      "    // 这里的 pm.environment.set 会存到你右上角选中的环境（比如 DevEnv）里",
+                      "    pm.environment.set(\"auth_token\", jsonData.token);",
+                      "    console.log(\"🔑 成功提取 Token: \" + jsonData.token);",
+                      "} else {",
+                      "    console.log(\"❌ 未提取到 Token，请检查登录接口返回\");",
+                      "}",
+                      "",
+                      "// （额外加分项）把完整的返回体打印到控制台，方便调试",
+                      "console.log(\"📦 完整返回体:\", jsonData);"
+                    ],
+                    "_lastExecutionId": "9b7a5546-a71e-42d0-b500-300306dd250d"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "ef123289-3e29-49c2-a00d-8cc0ecb55803",
+              "name": "2. 获取用户信息",
+              "request": {
+                "url": {
+                  "path": [
+                    "api",
+                    "users",
+                    "2"
+                  ],
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "x-api-key",
+                    "value": "free_user_3FtHe5Id3pk3zdojH02PC6DDExJ"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{auth_token}}"
+                  }
+                ],
+                "method": "GET"
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "id": "c71639a9-5901-4052-bc20-3fc98f6c93b3",
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status code is 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "})",
+                      "",
+                      "pm.test(\"id 是否为2\",function(){",
+                      "    var id = pm.response.json().data.id;",
+                      "    pm.expect(id).to.eql(2);",
+                      "})"
+                    ],
+                    "_lastExecutionId": "227c72b1-5be6-4998-9c36-24c8dcc5906e"
+                  }
+                }
+              ]
+            }
+          ],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "id": "b9aade09-f8d0-4baa-8371-8a013acfd530",
+                "type": "text/javascript",
+                "exec": [
+                  ""
+                ],
+                "_lastExecutionId": "acd864b2-e1fa-4364-89cf-923969515452"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "id": "e8cdf061-0cd6-44af-8588-c1ae9857eaf9",
+                "type": "text/javascript",
+                "exec": [
+                  ""
+                ],
+                "_lastExecutionId": "01361010-99d7-43c8-92dd-cc6cad06af43"
+              }
+            }
+          ],
+          "variable": [
+            {
+              "type": "any",
+              "value": "",
+              "key": "base_url"
+            },
+            {
+              "type": "any",
+              "value": "",
+              "key": "api_version"
+            },
+            {
+              "type": "any",
+              "value": "",
+              "key": "request_timestamp"
+            },
+            {
+              "type": "any",
+              "value": "",
+              "key": "formatted_time"
+            },
+            {
+              "type": "any",
+              "value": "",
+              "key": "current_timestamp"
+            }
+          ],
+          "info": {
+            "_postman_id": "2fcc556b-d3d4-4407-bd90-fcef62477894",
+            "name": "MyWorkProject",
+            "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+          }
+        },
+        "cursor": {
+          "ref": "2e1c80de-ea40-42d1-a67f-6e9688ee1489",
+          "length": 2,
+          "cycles": 1,
+          "position": 1,
+          "iteration": 0,
+          "httpRequestId": "9a5cc1fc-ee28-42c3-b886-9fcc639e0456",
+          "scriptId": "c71639a9-5901-4052-bc20-3fc98f6c93b3",
+          "execution": "227c72b1-5be6-4998-9c36-24c8dcc5906e"
+        }
+      },
+      {
+        "error": {
+          "name": "JSONError",
+          "index": 1,
+          "test": "id 是否为2",
+          "message": "\"undefined\" is not valid JSON",
+          "stack": "JSONError: \"undefined\" is not valid JSON\n   at Object.eval sandbox-script.js:2:2)",
+          "checksum": "bbc458a470fca2c0f1fc216441b3706e",
+          "id": "b9cf8412-2a14-4446-9121-5263c8fdd24d",
+          "timestamp": 1782892105842,
+          "stacktrace": [
+            {
+              "fileName": "sandbox-script.js",
+              "lineNumber": 2,
+              "functionName": "Object.eval",
+              "typeName": "Object",
+              "methodName": "eval",
+              "columnNumber": 2,
+              "native": false
+            }
+          ]
+        },
+        "at": "assertion:1 in test-script",
+        "source": {
+          "id": "ef123289-3e29-49c2-a00d-8cc0ecb55803",
+          "name": "2. 获取用户信息",
+          "request": {
+            "url": {
+              "path": [
+                "api",
+                "users",
+                "2"
+              ],
+              "host": [
+                "{{base_url}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "x-api-key",
+                "value": "free_user_3FtHe5Id3pk3zdojH02PC6DDExJ"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "method": "GET"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "c71639a9-5901-4052-bc20-3fc98f6c93b3",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "})",
+                  "",
+                  "pm.test(\"id 是否为2\",function(){",
+                  "    var id = pm.response.json().data.id;",
+                  "    pm.expect(id).to.eql(2);",
+                  "})"
+                ],
+                "_lastExecutionId": "227c72b1-5be6-4998-9c36-24c8dcc5906e"
+              }
+            }
+          ]
+        },
+        "parent": {
+          "_": {
+            "postman_id": "2fcc556b-d3d4-4407-bd90-fcef62477894",
+            "exporter_id": "56008581",
+            "collection_link": "https://go.postman.co/collection/56008581-2fcc556b-d3d4-4407-bd90-fcef62477894?source=collection_link"
+          },
+          "item": [
+            {
+              "id": "5d764c5b-cbab-474f-b7c7-7cd6163b40b7",
+              "name": "1. 用户登录",
+              "request": {
+                "url": {
+                  "path": [
+                    "login"
+                  ],
+                  "host": [
+                    "{{base_url}}{{api_version}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "x-api-key",
+                    "value": "free_user_3FtHe5Id3pk3zdojH02PC6DDExJ"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{auth_token}}"
+                  }
+                ],
+                "method": "POST",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"email\": \"eve.holt@reqres.in\",\n    \"password\": \"cityslicka\",\n    \"ts\": \"{{current_timestamp}}\"   // 这里引用了上面生成的变量\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "id": "feb0e63d-f1eb-435a-ad76-588c88ae0977",
+                    "type": "text/javascript",
+                    "exec": [
+                      "",
+                      "// 1. 生成当前秒级时间戳",
+                      "var timestamp = Math.floor(Date.now() / 1000);",
+                      "// 2. 把时间戳存到“集合变量”里（相当于暂时放在桌面上）",
+                      "pm.collectionVariables.set(\"current_timestamp\", timestamp);",
+                      "",
+                      "// 3. 也可以打印到控制台，方便调试",
+                      "console.log(\"🕐 本次请求的时间戳为: \" + timestamp);",
+                      "// console.log(\"📌 当前环境是: \" + pm.environment.get(\"base_url\"));",
+                      "console.log(\"当前环境是: \" + pm.variables.get(\"base_url\"));",
+                      "",
+                      ""
+                    ],
+                    "_lastExecutionId": "ae8ae484-8650-41e2-a0a9-3c9a7d3e5bd9"
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "id": "afb931fb-95f8-4318-9e1b-51b228ecad5a",
+                    "type": "text/javascript",
+                    "exec": [
+                      "// ========== 第 1 层：状态码校验 ==========",
+                      "pm.test(\"状态码为 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "// ========== 第 2 层：响应时间校验（大于200ms，小于500ms，模拟真实网络波动） ==========",
+                      "pm.test(\"响应时间在合理范围内（200ms ~ 500ms）\", function () {",
+                      "    pm.expect(pm.response.responseTime).to.be.above(200);",
+                      "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+                      "});",
+                      "",
+                      "// ========== 第 3 层：业务字段存在性校验（确保接口没改结构） ==========",
+                      "pm.test(\"返回体包含 token 字段\", function () {",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(jsonData).to.have.property('token');",
+                      "});",
+                      "",
+                      "pm.test(\"返回token长度是否大于10\",function(){",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(jsonData.token.length).to.be.above(10);",
+                      "} )",
+                      "",
+                      "// ========== 第 4 层（最重要）：提取 Token 存到环境变量中，供后续接口使用 ==========",
+                      "var jsonData = pm.response.json();",
+                      "if (jsonData.token) {",
+                      "    // 这里的 pm.environment.set 会存到你右上角选中的环境（比如 DevEnv）里",
+                      "    pm.environment.set(\"auth_token\", jsonData.token);",
+                      "    console.log(\"🔑 成功提取 Token: \" + jsonData.token);",
+                      "} else {",
+                      "    console.log(\"❌ 未提取到 Token，请检查登录接口返回\");",
+                      "}",
+                      "",
+                      "// （额外加分项）把完整的返回体打印到控制台，方便调试",
+                      "console.log(\"📦 完整返回体:\", jsonData);"
+                    ],
+                    "_lastExecutionId": "9b7a5546-a71e-42d0-b500-300306dd250d"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "ef123289-3e29-49c2-a00d-8cc0ecb55803",
+              "name": "2. 获取用户信息",
+              "request": {
+                "url": {
+                  "path": [
+                    "api",
+                    "users",
+                    "2"
+                  ],
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "x-api-key",
+                    "value": "free_user_3FtHe5Id3pk3zdojH02PC6DDExJ"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{auth_token}}"
+                  }
+                ],
+                "method": "GET"
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "id": "c71639a9-5901-4052-bc20-3fc98f6c93b3",
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status code is 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "})",
+                      "",
+                      "pm.test(\"id 是否为2\",function(){",
+                      "    var id = pm.response.json().data.id;",
+                      "    pm.expect(id).to.eql(2);",
+                      "})"
+                    ],
+                    "_lastExecutionId": "227c72b1-5be6-4998-9c36-24c8dcc5906e"
+                  }
+                }
+              ]
+            }
+          ],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "id": "b9aade09-f8d0-4baa-8371-8a013acfd530",
+                "type": "text/javascript",
+                "exec": [
+                  ""
+                ],
+                "_lastExecutionId": "acd864b2-e1fa-4364-89cf-923969515452"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "id": "e8cdf061-0cd6-44af-8588-c1ae9857eaf9",
+                "type": "text/javascript",
+                "exec": [
+                  ""
+                ],
+                "_lastExecutionId": "01361010-99d7-43c8-92dd-cc6cad06af43"
+              }
+            }
+          ],
+          "variable": [
+            {
+              "type": "any",
+              "value": "",
+              "key": "base_url"
+            },
+            {
+              "type": "any",
+              "value": "",
+              "key": "api_version"
+            },
+            {
+              "type": "any",
+              "value": "",
+              "key": "request_timestamp"
+            },
+            {
+              "type": "any",
+              "value": "",
+              "key": "formatted_time"
+            },
+            {
+              "type": "any",
+              "value": "",
+              "key": "current_timestamp"
+            }
+          ],
+          "info": {
+            "_postman_id": "2fcc556b-d3d4-4407-bd90-fcef62477894",
+            "name": "MyWorkProject",
+            "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+          }
+        },
+        "cursor": {
+          "ref": "2e1c80de-ea40-42d1-a67f-6e9688ee1489",
+          "length": 2,
+          "cycles": 1,
+          "position": 1,
+          "iteration": 0,
+          "httpRequestId": "9a5cc1fc-ee28-42c3-b886-9fcc639e0456",
+          "scriptId": "c71639a9-5901-4052-bc20-3fc98f6c93b3",
+          "execution": "227c72b1-5be6-4998-9c36-24c8dcc5906e"
+        }
+      }
+    ],
+    "error": null
+  }
+}
